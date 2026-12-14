@@ -1,48 +1,63 @@
-import AppButton from "../components/AppButton"
+import AppButton from "../components/AppButton";
+import { useLang } from "../lang";
+import { usePortfolioContent } from "../content/PortfolioContentContext";
 
 const AppFooter = () => {
-   const socialMedia = [
-      {
-         name: "GITHUB",
-         url: "google.com"
-      },
-      {
-         name: "LINKEDIN",
-         url: "google.com"
-      },
-      {
-         name: "TWITTER",
-         url: "google.com"
-      },
-      {
-         name: "EMAIL",
-         url: "google.com"
-      }
-   ]
-   return (
-      <footer className="flex flex-col text-center md:text-start gap-4 md:gap-0 md:flex-row justify-between items-center border-t-4 border-primary py-10 px-6 mt-32 bg-[#E6E2DF]">
-         <div>
-            <h4 className="text-[32px] font-extrabold">DEV_PORTFOLIO</h4>
-         </div>
+  const { lang } = useLang();
+  const { cms } = usePortfolioContent();
 
-         <div className="space-y-4">
-            <div className="flex justify-center md:justify-between gap-8 md:gap-4">
-               {socialMedia.map((media) => (
-                  <AppButton 
-                     label={media.name}
-                     onClick={() => {}}
-                     link={media.url}
-                     className="border-none bg-transparent p-0! underline underline-offset-2 text-sm md:text-base"
-                  />
-               ))}
-            </div>
+  const socialMedia = (cms?.profile?.socials ?? []).map((s) => ({
+    name: s.label.toUpperCase(),
+    url: s.url,
+  }));
 
-            <div>
-               <p className="text-primary opacity-60 text-[10px] md:text-base font-bold">© 2024 DEV_PORTFOLIO. BUILT WITH RAW NERVE.</p>
-            </div>
-         </div>
-      </footer>
-   )
-}
+  const brandDisplay = cms?.profile?.general?.brandName || "";
+
+  return (
+    <footer
+      data-platform="footer"
+      data-breakable="true"
+      className="relative mt-24 overflow-visible text-primary dark:text-[#EDEAE2]"
+    >
+      {/* Jagged Neo-Brutalist Crack FX visible when broken by heavy freefall */}
+      <div className="footer-crack-bolt pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
+        <span className="font-mono-brutal text-xs font-extrabold px-2.5 py-0.5 bg-secondary text-white border-2 border-primary shadow-[3px_3px_0_0_#18181B] -rotate-3">
+          {lang("footer.crack")}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 border-t-4 border-primary dark:border-[#3F4556] bg-[#E6E2DF] dark:bg-[#181A21] overflow-hidden transition-colors">
+        <div className="footer-crack-left px-4 lg:pl-24 xl:pl-40 py-10 text-center md:text-start space-y-1 bg-[#E6E2DF] dark:bg-[#181A21]">
+          <h4 className="text-2xl md:text-3xl font-extrabold tracking-tight text-primary dark:text-[#EDEAE2]">
+            {brandDisplay}
+          </h4>
+          <p className="font-mono-brutal text-xs font-bold text-primary/70 dark:text-[#EDEAE2]/70">
+            {lang("footer.roleLine")}
+          </p>
+        </div>
+
+        <div className="footer-crack-right px-4 lg:pr-24 xl:pr-40 py-10 flex flex-col items-center md:items-end justify-center space-y-3 bg-[#E6E2DF] dark:bg-[#181A21]">
+          <div className="flex flex-wrap justify-center md:justify-end gap-5">
+            {socialMedia.map((media) => (
+              <AppButton
+                key={media.name}
+                label={media.name}
+                type="ghost"
+                link={media.url}
+                target={media.url.startsWith("http") ? "_blank" : undefined}
+                rel={media.url.startsWith("http") ? "noreferrer" : undefined}
+                className="font-mono-brutal p-0! underline underline-offset-4 decoration-2 text-xs md:text-sm"
+              />
+            ))}
+          </div>
+
+          <p className="font-mono-brutal text-primary/70 dark:text-[#EDEAE2]/65 text-[11px] font-bold">
+            {lang("footer.copyright")}
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+};
 
 export default AppFooter;

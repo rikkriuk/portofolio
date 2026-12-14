@@ -1,0 +1,60 @@
+import type { DeepWidenStrings } from "../types";
+import type { enCommon } from "../en/common";
+
+export const idCommon: DeepWidenStrings<typeof enCommon> = {
+  title: "Riki Ridwan — Portofolio Fullstack Developer",
+  nav: {
+    stack: "TECH STACK",
+    projects: "PROYEK",
+    experience: "PENGALAMAN",
+    certificates: "SERTIFIKAT",
+    contact: "KONTAK",
+    resume: "RESUME",
+    hireMe: "REKRUT SAYA →",
+    mode3dOn: "3D: AKTIF",
+    mode3dOff: "3D: MATI",
+    mode3dShortOn: "3D",
+    mode3dShortOff: "OFF",
+    langToggleAria: "Ubah bahasa ke Inggris",
+    themeToDark: "Aktifkan mode gelap lembut",
+    themeToLight: "Aktifkan mode terang",
+  },
+  sidebar: {
+    menu: "MENU_",
+    viewResume: "LIHAT RESUME",
+    navigateBadge: "NAVIGASI",
+    letsGoBadge: "GAS!",
+    languageLabel: "BAHASA",
+    themeLabel: "TEMA",
+    themeLight: "TERANG",
+    themeDark: "GELAP",
+  },
+  footer: {
+    crack: "RETAK!!",
+    roleLine: "",
+    copyright: "",
+  },
+  resume: {
+    badge: "RESUME // RINGKASAN CV",
+    location: "",
+    summary: "",
+    experienceHeading: "PENGALAMAN",
+    roleFulltime: "",
+    roleIntern: "",
+    highlightHeading: "PROYEK UNGGULAN",
+    highlightTitle: "",
+    highlightDesc: "",
+    contactCta: "HUBUNGI SAYA →",
+  },
+  validation: {
+    requiredSuffix: "{name} wajib diisi",
+    invalidEmail: "Email tidak valid",
+    minLength: "Minimal {min} karakter",
+    nameField: "Nama",
+    emailField: "Email",
+  },
+  scrollTop: {
+    label: "ATAS",
+    aria: "Kembali ke atas halaman",
+  },
+};

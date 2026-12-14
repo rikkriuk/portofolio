@@ -1,0 +1,608 @@
+import {
+  ROPE_LENGTH,
+  type CharacterMode,
+  type IdleVariant,
+  type RikiRig,
+  type TetherRocket,
+} from "./types";
+
+export type PoseFrameInput = {
+  riki: RikiRig;
+  tetherRocket: TetherRocket;
+  mode: CharacterMode;
+  idleVariant: IdleVariant;
+  clock: number;
+  dt: number;
+  stateTimer: number;
+  stateDuration: number;
+  walkSpeed: number;
+  dragVx: number;
+  vy: number;
+  isScaredJump: boolean;
+  isHardThrow: boolean;
+  dizzyPose: "REBAHAN" | "SIT_DIZZY";
+  awkwardPose: "FACE_PLOP" | "BACK_SLIP";
+  squash: number;
+  rocketAnchorX: number;
+  rocketAnchorY: number;
+  ropeSwingAngle: number;
+  rocketDetached: boolean;
+  rocketDocX: number;
+  rocketDocY: number;
+  width: number;
+  height: number;
+  curScrollY: number;
+  docX: number;
+  docY: number;
+  onSquashChange: (next: number) => void;
+  onRocketDetachedUpdate: (nextDocY: number, nextSwing: number, hidden: boolean) => void;
+};
+
+export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
+  const {
+    riki,
+    tetherRocket,
+    mode,
+    idleVariant,
+    clock,
+    dt,
+    stateTimer,
+    stateDuration,
+    walkSpeed,
+    dragVx,
+    vy,
+    isScaredJump,
+    isHardThrow,
+    dizzyPose,
+    awkwardPose,
+    rocketAnchorX,
+    rocketAnchorY,
+    ropeSwingAngle,
+    rocketDetached,
+    rocketDocX,
+    width,
+    height,
+    curScrollY,
+    docX,
+    docY,
+  } = input;
+
+  // Tether Rocket Visuals
+  if (mode === "ROCKET_TETHER_ASCENT" || mode === "ROCKET_SWING_LAUNCH") {
+    tetherRocket.group.visible = true;
+    tetherRocket.ropePivot.visible = true;
+    const rScreenY = rocketAnchorY - curScrollY;
+    tetherRocket.group.position.set(rocketAnchorX - width / 2, height / 2 - rScreenY, 0);
+    tetherRocket.bodyGroup.rotation.z = -ropeSwingAngle * 0.22;
+    tetherRocket.ropePivot.rotation.z = ropeSwingAngle;
+    tetherRocket.flame.scale.set(
+      0.95 + Math.sin(clock * 40) * 0.25,
+      0.95 + Math.cos(clock * 45) * 0.3,
+      0.95
+    );
+  } else if (rocketDetached) {
+    tetherRocket.group.visible = true;
+    tetherRocket.ropePivot.visible = true;
+    const nextRocketDocY = input.rocketDocY - 760 * dt;
+    const nextSwing = ropeSwingAngle * 0.94;
+    const rScreenY = nextRocketDocY - curScrollY;
+    tetherRocket.group.position.set(rocketDocX - width / 2, height / 2 - rScreenY, 0);
+    tetherRocket.bodyGroup.rotation.z = 0;
+    tetherRocket.ropePivot.rotation.z = nextSwing + Math.sin(clock * 14) * 0.08;
+    tetherRocket.flame.scale.set(1.15, 1.35, 1.15);
+    const gone = rScreenY < -ROPE_LENGTH - 110;
+    if (gone) {
+      tetherRocket.group.visible = false;
+    }
+    input.onRocketDetachedUpdate(nextRocketDocY, nextSwing, !gone);
+  } else {
+    tetherRocket.group.visible = false;
+  }
+
+  const nextSquash = Math.max(0, input.squash - dt * 4.2);
+  input.onSquashChange(nextSquash);
+  riki.energyBlade.visible = mode === "SLICE_RUN" || mode === "SLICE_STRIKE";
+
+  let pelvisY = 18;
+  let torsoTiltX = 0;
+  let headTiltX = 0;
+  let headYaw = 0;
+  let lArmX = 0;
+  let rArmX = 0;
+  let lArmZ = 0.08;
+  let rArmZ = -0.08;
+  let lForearmX = -0.15;
+  let rForearmX = -0.15;
+  let lThighX = 0;
+  let rThighX = 0;
+  let lShinX = 0;
+  let rShinX = 0;
+  let scaleY = 1;
+  let scaleXZ = 1;
+  let shadowVisible = true;
+  let shadowScale = 1;
+  let jitterX = 0;
+
+  if (mode === "DRAGGED") {
+    const slowSwing = Math.sin(clock * 3.2);
+    const lagX = Math.max(-0.35, Math.min(0.35, -dragVx * 0.0003));
+    pelvisY = 23;
+    torsoTiltX = 1.22 + slowSwing * 0.04;
+    headTiltX = 0.85 + Math.sin(clock * 2.6) * 0.06;
+    headYaw = lagX * 0.3;
+    lArmX = -1.22 + slowSwing * 0.09;
+    rArmX = -1.22 - slowSwing * 0.09;
+    lForearmX = -0.05;
+    rForearmX = -0.05;
+    lArmZ = 0.14 + lagX * 0.25;
+    rArmZ = -0.14 + lagX * 0.25;
+    lThighX = 0.14 + slowSwing * 0.1;
+    rThighX = 0.22 - slowSwing * 0.1;
+    lShinX = 0.26;
+    rShinX = 0.34;
+    shadowVisible = false;
+  } else if (mode === "AWKWARD_LANDING") {
+    const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+    const upBlend = p > 0.55 ? (p - 0.55) / 0.45 : 0;
+    const smoothUp = upBlend * upBlend * (3 - 2 * upBlend);
+    if (awkwardPose === "FACE_PLOP") {
+      pelvisY = 6.5 * (1 - smoothUp) + 18 * smoothUp;
+      torsoTiltX = 1.25 * (1 - smoothUp);
+      headTiltX = -0.45 * (1 - smoothUp);
+      lArmX = -1.35 * (1 - smoothUp);
+      rArmX = -1.15 * (1 - smoothUp);
+      lArmZ = 0.45 * (1 - smoothUp) + 0.08 * smoothUp;
+      rArmZ = -0.45 * (1 - smoothUp) - 0.08 * smoothUp;
+      lForearmX = -0.5 * (1 - smoothUp) - 0.15 * smoothUp;
+      rForearmX = -0.5 * (1 - smoothUp) - 0.15 * smoothUp;
+      lThighX = 0.24 * (1 - smoothUp);
+      rThighX = -0.18 * (1 - smoothUp);
+      lShinX = 0.72 * (1 - smoothUp);
+      rShinX = 0.42 * (1 - smoothUp);
+    } else {
+      pelvisY = 8.2 * (1 - smoothUp) + 18 * smoothUp;
+      torsoTiltX = -0.76 * (1 - smoothUp);
+      headTiltX = 0.34 * (1 - smoothUp);
+      lThighX = -1.12 * (1 - smoothUp);
+      rThighX = -0.62 * (1 - smoothUp);
+      lShinX = 0.35 * (1 - smoothUp);
+      rShinX = 1.05 * (1 - smoothUp);
+      lArmX = 0.72 * (1 - smoothUp);
+      rArmX = -0.85 * (1 - smoothUp);
+      lArmZ = 0.52 * (1 - smoothUp) + 0.08 * smoothUp;
+      rArmZ = -0.58 * (1 - smoothUp) - 0.08 * smoothUp;
+    }
+  } else if (mode === "WALL_SPLAT") {
+    pelvisY = 18;
+    scaleY = 0.84;
+    scaleXZ = 1.24;
+    torsoTiltX = 0.08;
+    lArmX = -1.65;
+    rArmX = -1.65;
+    lArmZ = 1.05;
+    rArmZ = -1.05;
+    lThighX = -0.35;
+    rThighX = 0.25;
+    lShinX = 0.45;
+    rShinX = 0.55;
+    jitterX = Math.sin(clock * 55) * 1.4;
+    shadowVisible = false;
+  } else if (mode === "THROWN") {
+    const flail = Math.sin(clock * 28);
+    torsoTiltX = isHardThrow ? 0.25 : 0.1;
+    headTiltX = 0.32;
+    lArmX = isHardThrow ? -1.8 + flail * 0.9 : -2.3 + flail * 0.3;
+    rArmX = isHardThrow ? -1.8 - flail * 0.9 : -2.3 - flail * 0.3;
+    lArmZ = isHardThrow ? 0.85 : 0.48;
+    rArmZ = isHardThrow ? -0.85 : -0.48;
+    lThighX = isHardThrow ? -0.5 + flail * 0.5 : -0.3 + flail * 0.25;
+    rThighX = isHardThrow ? 0.5 - flail * 0.5 : -0.3 - flail * 0.25;
+    lShinX = 0.7;
+    rShinX = 0.7;
+    shadowVisible = false;
+  } else if (mode === "TEETER_BALANCE") {
+    const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+    if (p < 0.72) {
+      pelvisY = 16.8 + Math.sin(clock * 26) * 0.7;
+      torsoTiltX = 0.64 + Math.sin(clock * 20) * 0.14;
+      headTiltX = 0.45;
+      lArmX = -clock * 15.5;
+      rArmX = -clock * 15.5 + Math.PI;
+      lArmZ = 0.32;
+      rArmZ = -0.32;
+      lThighX = -0.25;
+      rThighX = 0.75 + Math.sin(clock * 16) * 0.28;
+      lShinX = 0.35;
+      rShinX = 0.8;
+      jitterX = Math.sin(clock * 44) * 1.2;
+    } else {
+      const recT = (p - 0.72) / 0.28;
+      pelvisY = 17 + recT * 1.0;
+      torsoTiltX = 0.35 * (1 - recT);
+      headYaw = Math.sin(recT * Math.PI * 2) * 0.35;
+      rArmX = -2.1 * (1 - recT);
+      rForearmX = -1.2 * (1 - recT);
+    }
+  } else if (mode === "DIZZY_STUNNED") {
+    const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+    const standBlend = p > 0.88 ? (p - 0.88) / 0.12 : 0;
+    const woozy = Math.sin(clock * 4.5);
+    if (dizzyPose === "REBAHAN") {
+      pelvisY = 6.5 * (1 - standBlend) + 18 * standBlend;
+      torsoTiltX = (-1.32 + woozy * 0.06) * (1 - standBlend);
+      headTiltX = 0.28 * (1 - standBlend);
+      headYaw = woozy * 0.48 * (1 - standBlend);
+      lArmX = -1.05 * (1 - standBlend);
+      rArmX = -1.05 * (1 - standBlend);
+      lArmZ = 0.82 * (1 - standBlend) + 0.08 * standBlend;
+      rArmZ = -0.82 * (1 - standBlend) - 0.08 * standBlend;
+      lThighX = 0.16 * (1 - standBlend);
+      rThighX = 0.22 * (1 - standBlend);
+      lShinX = 0.45 * (1 - standBlend);
+      rShinX = 0.38 * (1 - standBlend);
+    } else {
+      pelvisY = 9.5 * (1 - standBlend) + 18 * standBlend;
+      torsoTiltX = (0.22 + woozy * 0.12) * (1 - standBlend);
+      headTiltX = (0.24 + Math.cos(clock * 5) * 0.1) * (1 - standBlend);
+      headYaw = Math.sin(clock * 6) * 0.42 * (1 - standBlend);
+      lArmX = -2.15 * (1 - standBlend);
+      rArmX = -2.05 * (1 - standBlend);
+      lForearmX = -1.55 * (1 - standBlend) - 0.15 * standBlend;
+      rForearmX = -1.45 * (1 - standBlend) - 0.15 * standBlend;
+      lThighX = -1.42 * (1 - standBlend);
+      rThighX = -1.36 * (1 - standBlend);
+      lShinX = 1.05 * (1 - standBlend);
+      rShinX = 0.95 * (1 - standBlend);
+    }
+  } else if (mode === "STUMBLE_RECOVER") {
+    const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+    const kneel = Math.sin(p * Math.PI);
+    pelvisY = 18 - kneel * 6.5;
+    torsoTiltX = kneel * 0.48;
+    lThighX = -kneel * 1.15;
+    lShinX = kneel * 1.45;
+    rThighX = kneel * 0.45;
+    rShinX = kneel * 1.25;
+    lArmZ = 0.08 + kneel * 0.72;
+    rArmZ = -0.08 - kneel * 0.72;
+    lArmX = -kneel * 0.5;
+    rArmX = -kneel * 0.5;
+  } else if (mode === "WALK_TO_EDGE" || mode === "SLICE_RUN" || mode === "RUN_TO_GUTTER") {
+    const isRun =
+      mode === "SLICE_RUN" || mode === "RUN_TO_GUTTER" || walkSpeed > 230;
+    const freq = isRun ? 19 : 11;
+    const amp = isRun ? 0.88 : 0.55;
+    const phase = clock * freq;
+    const swing = Math.sin(phase);
+
+    pelvisY = 18 + Math.abs(Math.cos(phase)) * (isRun ? 3.8 : 1.8);
+    torsoTiltX = isRun ? 0.28 : 0.1;
+    lThighX = swing * amp;
+    rThighX = -swing * amp;
+    lShinX = Math.max(0, -swing) * (isRun ? 1.15 : 0.65);
+    rShinX = Math.max(0, swing) * (isRun ? 1.15 : 0.65);
+    lArmX = -swing * (amp * 0.85);
+    rArmX = mode === "SLICE_RUN" ? 0.45 : swing * (amp * 0.85);
+    lForearmX = isRun ? -1.1 : -0.45;
+    rForearmX = mode === "SLICE_RUN" ? -0.9 : isRun ? -1.1 : -0.45;
+  } else if (mode === "SLICE_STRIKE") {
+    const p = Math.min(1, stateTimer / stateDuration);
+    pelvisY = 18 + Math.sin(p * Math.PI) * 14;
+    torsoTiltX = 0.35;
+    rArmX = -2.5 + p * 3.3;
+    rForearmX = -0.2;
+    lArmX = 0.55;
+    lThighX = -0.45;
+    rThighX = 0.25;
+    lShinX = 0.7;
+    rShinX = 0.5;
+  } else if (mode === "FEAR_PEEK") {
+    pelvisY = 16.5;
+    torsoTiltX = 0.28;
+    headTiltX = 0.42;
+    headYaw = Math.sin(clock * 14) * 0.18;
+    lThighX = -0.35;
+    rThighX = -0.35;
+    lShinX = 0.6;
+    rShinX = 0.6;
+    lArmZ = 0.72 + Math.sin(clock * 32) * 0.08;
+    rArmZ = -0.72 - Math.sin(clock * 32) * 0.08;
+    jitterX = Math.sin(clock * 46) * 1.1;
+  } else if (mode === "ANTICIPATION" || mode === "SPRING_COMPRESS") {
+    const p = Math.min(1, stateTimer / stateDuration);
+    pelvisY = 18 - p * 5.6;
+    scaleY = 1 - p * 0.18;
+    scaleXZ = 1 + p * 0.11;
+    torsoTiltX = 0.28 * p;
+    lThighX = -0.8 * p;
+    rThighX = -0.8 * p;
+    lShinX = 1.3 * p;
+    rShinX = 1.3 * p;
+    lArmX = 0.9 * p;
+    rArmX = 0.9 * p;
+  } else if (mode === "STACK_SWAT_DROP") {
+    const swat = Math.sin(clock * 26);
+    torsoTiltX = 0.22;
+    headTiltX = 0.32;
+    lArmX = -1.6 + swat * 1.1;
+    rArmX = -1.6 - swat * 1.1;
+    lArmZ = 0.65;
+    rArmZ = -0.65;
+    lForearmX = -0.4;
+    rForearmX = -0.4;
+    lThighX = -0.45 + swat * 0.45;
+    rThighX = -0.45 - swat * 0.45;
+    lShinX = 0.75;
+    rShinX = 0.65;
+    shadowVisible = false;
+  } else if (mode === "WALL_MOUNT_DOWN") {
+    const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+    pelvisY = 14 + p * 4;
+    torsoTiltX = 0.48 * (1 - p) + 0.1 * p;
+    headTiltX = 0.35;
+    lArmX = -0.75 * (1 - p) - 2.15 * p;
+    rArmX = -0.75 * (1 - p) - 1.85 * p;
+    lForearmX = -0.45 - 0.2 * p;
+    rForearmX = -0.45 - 0.2 * p;
+    lThighX = -0.25 - 0.3 * p;
+    rThighX = -0.25 * p;
+    lShinX = 0.3 + 0.6 * p;
+    rShinX = 0.2 + 0.4 * p;
+    shadowVisible = p < 0.25;
+  } else if (mode === "WALL_SLIDE_DOWN") {
+    torsoTiltX = 0.1;
+    headTiltX = 0.3;
+    lArmX = -2.15;
+    rArmX = -1.85;
+    lForearmX = -0.65;
+    rForearmX = -0.65;
+    lThighX = -0.55;
+    rThighX = -0.25;
+    lShinX = 0.9;
+    rShinX = 0.6;
+    shadowVisible = false;
+  } else if (mode === "WALL_HOLD_PEEK") {
+    torsoTiltX = 0.14;
+    headTiltX = 0.45;
+    lArmX = -2.15;
+    rArmX = -2.15;
+    lForearmX = -0.65;
+    rForearmX = -0.65;
+    lThighX = -0.6;
+    rThighX = -0.3;
+    lShinX = 1.0;
+    rShinX = 0.7;
+    shadowVisible = false;
+  } else if (mode === "WALL_CLIMB_UP") {
+    const climb = Math.sin(clock * 15);
+    torsoTiltX = 0.12;
+    headTiltX = -0.22;
+    lArmX = -2.1 + climb * 0.55;
+    rArmX = -2.1 - climb * 0.55;
+    lForearmX = -0.65;
+    rForearmX = -0.65;
+    lThighX = -0.4 - climb * 0.45;
+    rThighX = -0.4 + climb * 0.45;
+    lShinX = 0.85;
+    rShinX = 0.85;
+    shadowVisible = false;
+  } else if (mode === "LEDGE_GRAB" || mode === "SLIP_LEDGE_GRAB") {
+    const isSlipping = mode === "SLIP_LEDGE_GRAB";
+    const kick = Math.sin(clock * (isSlipping ? 30 : 20));
+    torsoTiltX = -0.05;
+    headTiltX = -0.3;
+    lArmX = -2.95;
+    rArmX = -2.95;
+    lForearmX = -0.25;
+    rForearmX = -0.25;
+    lThighX = 0.2 + kick * (isSlipping ? 0.55 : 0.35);
+    rThighX = 0.2 - kick * (isSlipping ? 0.55 : 0.35);
+    lShinX = 0.55;
+    rShinX = 0.65;
+    if (isSlipping) jitterX = Math.sin(clock * 45) * 1.8;
+    shadowVisible = false;
+  } else if (mode === "LEDGE_PULL_UP") {
+    const p = Math.min(1, stateTimer / stateDuration);
+    lArmX = -2.9 * (1 - p) - 0.35 * p;
+    rArmX = -2.9 * (1 - p) - 0.35 * p;
+    lForearmX = -0.8 * Math.sin(p * Math.PI);
+    rForearmX = -0.8 * Math.sin(p * Math.PI);
+    torsoTiltX = 0.45 * Math.sin(p * Math.PI);
+    lThighX = -1.1 * Math.sin(p * Math.PI);
+    rThighX = -0.5 * Math.sin(p * Math.PI);
+    lShinX = 1.3 * Math.sin(p * Math.PI);
+    shadowVisible = p > 0.65;
+  } else if (mode === "CLIMB_DOWN_HANG") {
+    const shimmy = Math.sin(clock * 14);
+    const climbP = Math.min(1, stateTimer / Math.max(0.01, stateDuration * 0.48));
+    pelvisY = 12 + climbP * 6;
+    torsoTiltX = 0.55 * (1 - climbP) - 0.06 * climbP;
+    headTiltX = 0.25 * (1 - climbP) - 0.25 * climbP;
+    lArmX = -0.65 * (1 - climbP) + (-2.85 + shimmy * 0.12) * climbP;
+    rArmX = -0.65 * (1 - climbP) + (-2.85 - shimmy * 0.12) * climbP;
+    lForearmX = -0.45 * (1 - climbP) - 0.35 * climbP;
+    rForearmX = -0.45 * (1 - climbP) - 0.35 * climbP;
+    lThighX = -0.35 * (1 - climbP) + (0.18 + shimmy * 0.14) * climbP;
+    rThighX = -0.35 * (1 - climbP) + (0.18 - shimmy * 0.14) * climbP;
+    lShinX = 0.35;
+    rShinX = 0.45;
+    shadowVisible = climbP < 0.2;
+  } else if (mode === "GUTTER_FREEFALL") {
+    const wind = Math.sin(clock * 24);
+    torsoTiltX = 0.14;
+    headTiltX = 0.35;
+    lArmX = -2.4 + wind * 0.32;
+    rArmX = -2.4 - wind * 0.32;
+    lArmZ = 0.58;
+    rArmZ = -0.58;
+    lThighX = -0.25 + wind * 0.25;
+    rThighX = -0.25 - wind * 0.25;
+    lShinX = 0.45;
+    rShinX = 0.55;
+    shadowVisible = false;
+  } else if (mode === "SLICE_DROP_THROUGH") {
+    torsoTiltX = 0.25;
+    headTiltX = 0.25;
+    lArmX = -2.1;
+    rArmX = -2.1;
+    lArmZ = 0.35;
+    rArmZ = -0.35;
+    lThighX = -0.45;
+    rThighX = -0.25;
+    lShinX = 0.7;
+    rShinX = 0.6;
+    shadowVisible = false;
+  } else if (
+    mode === "JUMP_PHYSICS" ||
+    mode === "FALL_GRAVITY" ||
+    mode === "GUTTER_HOP_OUT"
+  ) {
+    const isAscending = vy < 0;
+    if (isScaredJump) {
+      lArmX = -2.2 + Math.sin(clock * 28) * 0.55;
+      rArmX = -2.2 - Math.sin(clock * 28) * 0.55;
+      lArmZ = 0.45;
+      rArmZ = -0.45;
+      lThighX = -0.5 + Math.sin(clock * 24) * 0.3;
+      rThighX = -0.3 - Math.sin(clock * 24) * 0.3;
+      lShinX = 0.85;
+      rShinX = 0.7;
+      headTiltX = 0.3;
+    } else {
+      torsoTiltX = isAscending ? -0.1 : 0.15;
+      lArmX = isAscending ? -2.3 : -1.2;
+      rArmX = isAscending ? -1.9 : -1.4;
+      lForearmX = -0.4;
+      rForearmX = -0.4;
+      lThighX = isAscending ? -0.55 : -0.25;
+      rThighX = isAscending ? 0.25 : -0.45;
+      lShinX = 0.7;
+      rShinX = 0.55;
+    }
+    shadowScale = 0.45;
+  } else if (mode === "ROCKET_TETHER_ASCENT" || mode === "ROCKET_SWING_LAUNCH") {
+    const sway = Math.sin(clock * 7);
+    torsoTiltX = -0.05;
+    headTiltX = -0.28;
+    lArmX = -2.9;
+    rArmX = -2.9;
+    lForearmX = -0.25;
+    rForearmX = -0.25;
+    lThighX = 0.2 + sway * 0.14;
+    rThighX = 0.1 - sway * 0.14;
+    lShinX = 0.45;
+    rShinX = 0.35;
+    shadowVisible = false;
+  } else if (mode === "CRASH_RECOVERY") {
+    pelvisY = 9.5;
+    torsoTiltX = 0.2;
+    headYaw = Math.sin(clock * 14) * 0.35;
+    lThighX = -1.45;
+    rThighX = -1.35;
+    lShinX = 1.05;
+    rShinX = 0.95;
+    rArmX = -1.9;
+    rForearmX = -1.4;
+    lArmX = 0.3;
+    lArmZ = 0.45;
+  } else {
+    if (idleVariant === "SIT_EDGE") {
+      const kick = Math.sin(clock * 4.4);
+      pelvisY = 3.2;
+      torsoTiltX = -0.05;
+      lThighX = -1.42 + kick * 0.1;
+      rThighX = -1.42 - kick * 0.1;
+      lShinX = 0.92 + kick * 0.52;
+      rShinX = 0.92 - kick * 0.52;
+      lArmX = 0.18;
+      rArmX = 0.18;
+      lArmZ = 0.28;
+      rArmZ = -0.28;
+      headYaw = Math.sin(clock * 1.1) * 0.22;
+    } else if (idleVariant === "STRETCH") {
+      const s = Math.sin(clock * 2.4) * 0.5 + 0.5;
+      pelvisY = 18 + s * 1.4;
+      lArmX = -2.4 * s;
+      rArmX = -2.4 * s;
+      lArmZ = 0.25 * s;
+      rArmZ = -0.25 * s;
+      headTiltX = -0.18 * s;
+    } else if (idleVariant === "LOOK_AROUND") {
+      pelvisY = 17.6;
+      torsoTiltX = 0.14;
+      headYaw = Math.sin(clock * 2.1) * 0.75;
+      headTiltX = 0.16;
+      rArmX = -2.2;
+      rForearmX = -1.45;
+      lArmX = 0.18;
+    } else if (idleVariant === "HOP_WARMUP") {
+      const hop = Math.abs(Math.sin(clock * 7.2));
+      pelvisY = 18 + hop * 5.2;
+      torsoTiltX = 0.12;
+      lArmX = -0.85;
+      rArmX = -0.85;
+      lForearmX = -1.35;
+      rForearmX = -1.35;
+      lThighX = -hop * 0.28;
+      rThighX = -hop * 0.28;
+      lShinX = hop * 0.52;
+      rShinX = hop * 0.52;
+      shadowScale = 1 - hop * 0.28;
+    } else {
+      pelvisY = 18 - nextSquash * 4.5 + Math.sin(clock * 2.8) * 0.8;
+      scaleY = 1 - nextSquash * 0.22;
+      scaleXZ = 1 + nextSquash * 0.14;
+      headYaw = Math.sin(clock * 0.9) * 0.18;
+      lArmX = Math.sin(clock * 2.2) * 0.06;
+      rArmX = -Math.sin(clock * 2.2) * 0.06;
+    }
+  }
+
+  riki.pelvis.position.y = pelvisY;
+  riki.pelvis.scale.set(scaleXZ, scaleY, scaleXZ);
+  riki.torsoGroup.rotation.x = torsoTiltX;
+  riki.headGroup.rotation.x = headTiltX;
+  riki.headGroup.rotation.y = headYaw;
+  riki.leftUpperArm.rotation.set(lArmX, 0, lArmZ);
+  riki.rightUpperArm.rotation.set(rArmX, 0, rArmZ);
+  riki.leftForearm.rotation.x = lForearmX;
+  riki.rightForearm.rotation.x = rForearmX;
+  riki.leftThigh.rotation.x = lThighX;
+  riki.rightThigh.rotation.x = rThighX;
+  riki.leftShin.rotation.x = lShinX;
+  riki.rightShin.rotation.x = rShinX;
+  riki.shadow.visible = shadowVisible;
+  riki.shadow.scale.setScalar(shadowScale);
+
+  const showDizzyStars =
+    mode === "DIZZY_STUNNED" ||
+    mode === "CRASH_RECOVERY" ||
+    mode === "WALL_SPLAT";
+  riki.dizzyGroup.visible = showDizzyStars;
+  if (showDizzyStars) {
+    riki.dizzyGroup.rotation.y = clock * 5.4;
+  }
+
+  const blinkCycle = clock % 4.1;
+  const isWideEyed =
+    mode === "THROWN" ||
+    mode === "TEETER_BALANCE" ||
+    mode === "WALL_SPLAT" ||
+    mode === "AWKWARD_LANDING";
+  const isDizzySquint = mode === "DIZZY_STUNNED" || mode === "CRASH_RECOVERY";
+  const eyeScaleY = isWideEyed
+    ? 1.32
+    : isDizzySquint
+      ? 0.42
+      : blinkCycle > 3.96
+        ? 0.12
+        : 1;
+  riki.leftEye.scale.y = eyeScaleY;
+  riki.rightEye.scale.y = eyeScaleY;
+
+  const screenX = docX + jitterX;
+  const screenY = docY - curScrollY;
+  riki.root.position.set(screenX - width / 2, height / 2 - screenY, 0);
+
+  return jitterX;
+}

@@ -1,4 +1,4 @@
-export const isLastItemOfNavItems = (index: number, items: any[]) => {
+export const isLastItemOfNavItems = (index: number, items: unknown[]) => {
    return index === items.length - 1;
 }
 

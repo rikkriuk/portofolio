@@ -1,15 +1,387 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 @import "tailwindcss";
 
-@theme {
-  --font-family-sans: "Space Grotesk", system-ui, sans-serif;
-  
-  --color-primary: #1C1B1A;
-  --color-secondary: #A900A9;
-  --color-tertiary: #FFFF65;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --bg-paper: #FAF7F2;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #FAF7F2;
+  --bg-muted: #F3EFE6;
+  --bg-footer: #E6E2DF;
+  --ink-main: #18181B;
+  --dot-color: #18181B;
+  --scroll-thumb: #FFE066;
 }
 
-* {
-  font-family: "Space Grotesk", system-ui, sans-serif;
+:root[data-theme="dark"] {
+  --bg-paper: #1F222A;
+  --bg-card: #2A2E39;
+  --bg-elevated: #252832;
+  --bg-muted: #323745;
+  --bg-footer: #181A21;
+  --ink-main: #EDEAE2;
+  --dot-color: rgba(237, 234, 226, 0.18);
+  --scroll-thumb: #4B5268;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-family-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-family-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-primary: #18181B;
+  --color-secondary: #4F46E5;
+  --color-secondary-dark: #3730A3;
+  --color-tertiary: #FFE066;
+  --color-acid-green: #B2F2BB;
+  --color-electric-cyan: #A5D8FF;
+  --color-paper: #FAF7F2;
+}
+
+@layer base {
+  body {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    background-color: var(--bg-paper);
+    color: var(--ink-main);
+    transition: background-color 220ms ease, color 220ms ease;
+    /* Tactile brutalist dot-grid paper texture */
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+}
+
+.font-mono-brutal {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Floating Tech Icon Animation */
+@keyframes tech-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-tech-float {
+  animation: tech-float 3.2s ease-in-out infinite;
+}
+
+/* Brutalist Rotating Headline Animation */
+@keyframes brutal-flip-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) rotate(-2deg);
+  }
+  15%, 85% {
+    opacity: 1;
+    transform: translateY(0) rotate(-1deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) rotate(1deg);
+  }
+}
+
+.animate-brutal-rotate {
+  animation: brutal-flip-in 2.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Marquee Ticker Animation */
+@keyframes brutal-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: brutal-marquee 24s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Tactile Brutalist Snap Utility */
+.brutal-shadow {
+  box-shadow: 6px 6px 0 0 #18181B;
+}
+
+.brutal-shadow-lg {
+  box-shadow: 10px 10px 0 0 #18181B;
+}
+
+.brutal-interactive {
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.brutal-interactive:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 0 #18181B;
+}
+
+.brutal-interactive:active {
+  transform: translate(5px, 5px);
+  box-shadow: 0 0 0 0 #18181B;
+}
+
+/* 3D Mini Riki Platform Lean & Wall-Bend Deformation */
+/* Keep Neo-Brutalist sharp 0px corners (no border-radius curves!) */
+[data-platform] {
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-platform][data-riki-lean="left"] {
+  transform: translateY(5px) rotate(-2deg);
+}
+
+[data-platform][data-riki-lean="right"] {
+  transform: translateY(5px) rotate(2deg);
+}
+
+[data-platform][data-riki-lean="center"] {
+  transform: translateY(6px);
+}
+
+/* Side wall tilts subtly under Riki's grip while keeping sharp corners and flush border alignment */
+[data-platform][data-wall-bend="left"] {
+  transform: translateY(3px) rotate(-1.6deg);
+}
+
+[data-platform][data-wall-bend="right"] {
+  transform: translateY(3px) rotate(1.6deg);
+}
+
+/* Marquee Section Slice Effect */
+.marquee-half-left,
+.marquee-half-right {
+  transition: transform 420ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  will-change: transform;
+}
+
+.marquee-half-left {
+  clip-path: polygon(0 0, 51.5% 0, 48.5% 100%, 0 100%);
+}
+
+.marquee-half-right {
+  clip-path: polygon(51.5% 0, 100% 0, 100% 100%, 48.5% 100%);
+}
+
+[data-sliced="true"] .marquee-half-left {
+  transform: translateX(-62px) translateY(8px) rotate(-2.2deg);
+}
+
+[data-sliced="true"] .marquee-half-right {
+  transform: translateX(62px) translateY(8px) rotate(2.2deg);
+}
+
+@keyframes slash-beam-anim {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.1) rotate(14deg);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleY(1.25) rotate(14deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1.4) rotate(14deg);
+  }
+}
+
+.slice-slash-beam {
+  opacity: 0;
+}
+
+[data-sliced="true"] .slice-slash-beam {
+  animation: slash-beam-anim 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.slice-gap-indicator,
+.cut-face-border {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+[data-sliced="true"] .slice-gap-indicator,
+[data-sliced="true"] .cut-face-border {
+  opacity: 1;
+}
+
+/* Breakable Footer on High-Gravity Freefall Impact */
+.footer-crack-left,
+.footer-crack-right {
+  transition: transform 380ms cubic-bezier(0.22, 1.35, 0.36, 1);
+  transform-origin: center top;
+}
+
+.footer-crack-bolt {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+[data-broken="true"] .footer-crack-left {
+  transform: translateY(14px) rotate(3.2deg);
+}
+
+[data-broken="true"] .footer-crack-right {
+  transform: translateY(18px) rotate(-3.8deg);
+}
+
+[data-broken="true"] .footer-crack-bolt {
+  opacity: 1;
+}
+
+/* Hero Curved Code-Card Fan ("Kartu Kode Melengkung") */
+.hero-card-fan {
+  --fan-spread: 0.52;
+  --fan-arc: 0.56;
+  --fan-tilt: 0.85;
+}
+
+@media (min-width: 640px) {
+  .hero-card-fan {
+    --fan-spread: 0.78;
+    --fan-arc: 0.82;
+    --fan-tilt: 0.94;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-card-fan {
+    --fan-spread: 0.96;
+    --fan-arc: 0.96;
+    --fan-tilt: 1;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hero-card-fan {
+    --fan-spread: 1.06;
+    --fan-arc: 1.04;
+    --fan-tilt: 1.04;
+  }
+}
+
+@keyframes hero-card-deal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0px, 34px, 0) rotate(0deg) scale(0.84);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(
+        calc(var(--base-x, 0px) * var(--fan-spread)),
+        calc(var(--base-y, 0px) * var(--fan-arc)),
+        0
+      )
+      rotate(calc(var(--base-rot, 0deg) * var(--fan-tilt)))
+      scale(1);
+  }
+}
+
+.hero-card-fan-item {
+  transform: translate3d(
+      calc(var(--base-x, 0px) * var(--fan-spread)),
+      calc(var(--base-y, 0px) * var(--fan-arc)),
+      0
+    )
+    rotate(calc(var(--base-rot, 0deg) * var(--fan-tilt)));
+  animation: hero-card-deal 680ms cubic-bezier(0.2, 1.28, 0.36, 1) var(--deal-delay, 0ms) backwards;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-card-fan-item {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Snappy One-Time Scroll Reveal for Below-Hero Sections */
+@keyframes brutal-reveal-in {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+[data-reveal]:not([data-revealed="true"]) {
+  opacity: 0;
+}
+
+[data-reveal][data-revealed="true"] {
+  animation: brutal-reveal-in 290ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal]:not([data-revealed="true"]),
+  [data-reveal][data-revealed="true"] {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+@media (hover: hover) {
+  .hero-card-fan:hover .hero-card-fan-item {
+    transform: translate3d(
+        calc(var(--base-x, 0px) * var(--fan-spread) * 1.14),
+        calc(var(--base-y, 0px) * var(--fan-arc) * 1.06),
+        0
+      )
+      rotate(calc(var(--base-rot, 0deg) * var(--fan-tilt) * 1.1));
+  }
+
+  .hero-card-fan .hero-card-fan-item:hover {
+    transform: translate3d(
+        calc(var(--base-x, 0px) * var(--fan-spread) * 1.14),
+        calc(var(--base-y, 0px) * var(--fan-arc) * 1.06 - 14px),
+        0
+      )
+      rotate(calc(var(--base-rot, 0deg) * var(--fan-tilt) * 1.1))
+      scale(1.03);
+  }
+}
+
+/* Subtle contour drop shadow around colored SVG tech logos in dark mode */
+[data-theme="dark"] .stack-tech-icon {
+  filter: drop-shadow(0 0 1px rgba(237, 234, 226, 0.45))
+    drop-shadow(3px 3px 0 rgba(14, 15, 20, 0.55));
+}
+
+/* Custom Brutalist Scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-paper);
+  border-left: 3px solid #18181B;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 3px solid #18181B;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4F46E5;
 }

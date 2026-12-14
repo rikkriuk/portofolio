@@ -1,94 +1,147 @@
+import type { CSSProperties } from "react";
+import Badge from "../../../components/Badge";
 import { isYearDateNotPassed } from "../../../helpers/time";
+import { useLang } from "../../../lang";
+import { useRevealScope } from "../../../hooks/useRevealScope";
+import { usePortfolioContent } from "../../../content/PortfolioContentContext";
 
 const WorkSection = () => {
-   const workExperiences = [
-      {
-         companyName: "PT VANZ INOVATIF TEKNOLOGI (qbit)",
-         companyLogo: "https://images.glints.com/unsafe/glints-dashboard.oss-ap-southeast-1.aliyuncs.com/company-logo/05141bda82f92b922de8349074746908.png",
-         companyAddress: "Jakata, Indonesia",
-         roles: [
-            {
-               name: "SOFTWARE DEVLOPER",
-               position: "FULLTIME",
-               startAt: 2026,
-               endAt: 2027,
-               description: "Leading frontend architecture and implementing robust backend features for enterprise-level inventory management systems. Optimized performance by 40% using Next.js."
-            },
-            {
-               name: "FULLSTACK DEVELOPER",
-               position: "INTERNSHIP",
-               startAt: 2025,
-               endAt: 2026,
-               description: "Assisted in developing UI components and integrating REST APIs. Contributed to 3 major client projects using React and Tailwind CSS."
-            }
-         ]
-      }
-   ]
+  const { locale, lang } = useLang();
+  const { cms } = usePortfolioContent();
+  const scopeRef = useRevealScope<HTMLElement>();
 
-   const _renderDetailPosition = (startAt: number, endAt: number, position: string) => {
-      const isOngoing = isYearDateNotPassed(endAt);
-      const label = isOngoing 
-         ? `${position} | ${startAt} - PRESENT`
-         : `${position} | ${startAt} - ${endAt}`
+  const workExperiences = (cms?.experiences ?? []).map((exp) => ({
+    companyName: exp.companyName,
+    shortCode: exp.shortCode,
+    logoUrl: exp.logoUrl ?? null,
+    companyAddress: locale === "id" ? exp.addressId : exp.addressEn,
+    roles: (exp.roles || []).map((r) => ({
+      name: locale === "id" ? r.nameId : r.nameEn,
+      position: locale === "id" ? r.positionId : r.positionEn,
+      startAt: r.startAt,
+      endAt: r.endAt,
+      isOngoing: r.isOngoing,
+      description: locale === "id" ? r.descriptionId : r.descriptionEn,
+    })),
+  }));
 
-      const className = isOngoing
-         ? "text-[#626200]"
-         : "text-primary opacity-50"
+  const _renderDetailPosition = (
+    startAt: number,
+    endAt: number,
+    position: string,
+    explicitOngoing?: boolean
+  ) => {
+    const isOngoing =
+      typeof explicitOngoing === "boolean"
+        ? explicitOngoing && isYearDateNotPassed(endAt)
+        : isYearDateNotPassed(endAt);
+    const label = isOngoing
+      ? `${position} | ${startAt} - ${lang("work.present")}`
+      : `${position} | ${startAt} - ${endAt}`;
 
-      return { label, className };
-   }
+    return {
+      label,
+      badgeColor: isOngoing
+        ? "bg-[#B2F2BB] dark:bg-[#21352A] text-[#18181B] dark:text-[#86EFAC]"
+        : "bg-[#E6E2DF] dark:bg-[#323745] text-[#18181B] dark:text-[#EDEAE2]",
+    };
+  };
 
-   const _renderRoleItem = (role, index: number) => {
-      const { label, className } = _renderDetailPosition(role.startAt, role.endAt, role.position);
-      return (
-         <div
-            key={index}
-            className="border-l-2 border-primary space-x-1 md:space-y-2"
-         >
-            <div className="pl-10">
-               <h4 className="text-prmary font-bold text-lg md:text-xl">{role.name}</h4>
-               <span className={`font-extrabold text-[10px] md:text-sm ${className}`}>{label}</span>
-            </div>
-            <p className="pl-10 text-primary text-xs md:text-base">{role.description}</p>
-         </div>
-      )
-   }
-
-   const _renderWorkItem = (job, index: number) => (
+  return (
+    <section ref={scopeRef} id="experience" className="space-y-10 scroll-mt-24">
       <div
-         key={index}
-         className="grid grid-cols-1 md:grid-cols-[30%_70%] gap-8 md:gap-4"
+        data-reveal=""
+        className="flex flex-col md:flex-row justify-between md:items-end gap-4 border-b-4 border-primary dark:border-[#3F4556] pb-4"
       >
-         <div className="flex flex-row md:flex-col items-center md:items-start gap-4 md:gap-0">
-            <img 
-               src={job.companyLogo} 
-               alt={job.companyName} 
-               className="w-14 border-2 border-primary shadow-[6px_6px_0_0_rgba(28,27,26,1)]"
-            />
-            <div>
-               <h3 className="font-bold text-xl md:text-[32px]">{job.companyName}</h3>
-               <p className="text-secondary text-normal md:text-base font-bold">{job.companyAddress}</p>
-            </div>
-         </div>
-
-         <div className="space-y-14">
-            {job.roles.map((role, index) => (
-               _renderRoleItem(role, index)
-            ))}
-         </div>
+        <div>
+          <span className="font-mono-brutal text-xs font-extrabold px-2 py-0.5 bg-primary dark:bg-[#DFBE4C] text-[#B2F2BB] dark:text-[#18181B]">
+            {lang("work.eyebrow")}
+          </span>
+          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2">
+            {lang("work.title")}
+          </h2>
+        </div>
+        <p className="font-mono-brutal text-xs md:text-sm font-bold text-primary/80 dark:text-[#EDEAE2]/80">
+          {lang("work.subtitle")}
+        </p>
       </div>
-   )
 
-   return (
-      <section>
-         <h2 className="underline md:no-underline underline-offset-10 decoration-[6px] font-bold text-5xl text-primary leading-16 md:leading-20">WORK EXPERIENCE</h2>
-         <div className="mt-12 p-6 md:p-12 border-4 shadow-[6px_6px_0_0_rgba(28,27,26,1)] bg-[#FFFFFF]">
-            {workExperiences.map((job, index) => (
-               _renderWorkItem(job, index)
-            ))}
-         </div>
-      </section>
-   )
-}
+      <div
+        data-platform="work-card"
+        data-reveal=""
+        style={{ "--reveal-delay": "60ms" } as CSSProperties}
+        className="p-6 md:p-10 border-4 border-primary shadow-[10px_10px_0_0_#18181B] bg-white dark:bg-[#2A2E39] text-primary dark:text-[#EDEAE2]"
+      >
+        {workExperiences.map((job, index) => (
+          <div
+            key={index}
+            className="grid grid-cols-1 lg:grid-cols-[32%_68%] gap-8"
+          >
+            <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4">
+              <div
+                data-platform="inner-badge"
+                data-inner="true"
+                className="w-16 h-16 shrink-0 bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] border-4 border-primary shadow-[5px_5px_0_0_#18181B] flex items-center justify-center font-extrabold text-lg overflow-hidden"
+              >
+                {job.logoUrl ? (
+                  <img
+                    src={job.logoUrl}
+                    alt={job.companyName}
+                    className="w-full h-full object-contain bg-white dark:bg-[#252832] p-1"
+                  />
+                ) : (
+                  job.shortCode
+                )}
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-extrabold text-xl md:text-2xl leading-tight">
+                  {job.companyName}
+                </h3>
+                <p className="font-mono-brutal text-secondary-dark dark:text-[#A5B4FC] text-xs md:text-sm font-bold">
+                  {job.companyAddress}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              {job.roles.map((role, roleIdx) => {
+                const { label, badgeColor } = _renderDetailPosition(
+                  role.startAt,
+                  role.endAt,
+                  role.position,
+                  role.isOngoing
+                );
+                return (
+                  <div
+                    key={roleIdx}
+                    data-reveal=""
+                    style={{ "--reveal-delay": `${(roleIdx + 1) * 75}ms` } as CSSProperties}
+                    className="relative border-l-4 border-primary dark:border-[#4A5066] pl-6 space-y-3"
+                  >
+                    <span className="absolute -left-[10px] top-1.5 w-4 h-4 bg-secondary border-2 border-primary" />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4
+                        data-platform="inner-text"
+                        data-inner="true"
+                        data-text-contour="true"
+                        className="text-primary dark:text-[#EDEAE2] font-extrabold text-lg md:text-xl w-fit"
+                      >
+                        {role.name}
+                      </h4>
+                      <Badge label={label} color={badgeColor} size={11} />
+                    </div>
+                    <p className="text-primary/85 dark:text-[#EDEAE2]/85 text-sm md:text-base leading-relaxed">
+                      {role.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
 
 export default WorkSection;
