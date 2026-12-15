@@ -29,6 +29,7 @@ const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
 
         <AppButton
           label={<X size={20} strokeWidth={3} />}
+          sound="close"
           onClick={onClose}
           type="tertiary"
         />
@@ -52,6 +53,7 @@ const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
               <AppButton
                 key={opt.id}
                 label={opt.label}
+                sound="toggle"
                 onClick={(e) => setTheme(opt.id, e)}
                 className={`py-1! px-2.5! text-[11px]! ${
                   active
@@ -77,6 +79,7 @@ const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
               <AppButton
                 key={code}
                 label={code.toUpperCase()}
+                sound="toggle"
                 onClick={() => setLocale(code)}
                 className={`py-1! px-2.5! text-xs! ${
                   active
@@ -107,6 +110,7 @@ const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
         <AppButton
           label={lang("sidebar.viewResume")}
           type="tertiary"
+          sound="card"
           onClick={onOpenResume}
           className="text-xl! py-4 mt-2"
         />

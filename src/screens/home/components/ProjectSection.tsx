@@ -172,6 +172,7 @@ const ProjectSection = () => {
           <article
             key={project.id}
             data-platform="project-card"
+            data-sound="card"
             data-reveal=""
             style={{ "--reveal-delay": `${(idx % 2) * 70}ms` } as CSSProperties}
             onClick={() => setSelectedProjectId(project.id)}
@@ -273,6 +274,7 @@ const ProjectSection = () => {
               <AppButton
                 label={<X size={20} strokeWidth={3} />}
                 type="tertiary"
+                sound="close"
                 onClick={() => setSelectedProjectId(null)}
                 className="p-2!"
               />

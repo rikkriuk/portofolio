@@ -79,6 +79,7 @@ const InsightSection = () => {
               key={cert.name}
               type="button"
               data-platform="cert-card"
+              data-sound="card"
               data-reveal=""
               style={{ "--reveal-delay": `${(index % 3) * 55}ms` } as CSSProperties}
               onClick={() => setSelectedCert(cert)}
@@ -142,6 +143,7 @@ const InsightSection = () => {
               <AppButton
                 label={<X size={20} strokeWidth={3} />}
                 type="tertiary"
+                sound="close"
                 onClick={() => setSelectedCert(null)}
                 className="p-2!"
               />
@@ -204,6 +206,7 @@ const InsightSection = () => {
               <AppButton
                 label={lang("certificates.close")}
                 type="primary"
+                sound="close"
                 onClick={() => setSelectedCert(null)}
               />
               <AppButton

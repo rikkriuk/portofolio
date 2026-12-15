@@ -142,6 +142,7 @@ const EducationSection = () => {
                 key={index}
                 type="button"
                 data-platform="edu-card"
+                data-sound="card"
                 data-reveal=""
                 style={{ "--reveal-delay": `${(index + 1) * 75}ms` } as CSSProperties}
                 onClick={() => setSelectedRef({ kind: "edu", index })}
@@ -192,6 +193,7 @@ const EducationSection = () => {
               key={index}
               type="button"
               data-platform="bootcamp-card"
+              data-sound="card"
               data-reveal=""
               style={{ "--reveal-delay": `${((index % 2) + Math.floor(index / 2)) * 60}ms` } as CSSProperties}
               onClick={() => setSelectedRef({ kind: "bootcamp", index })}
@@ -253,6 +255,7 @@ const EducationSection = () => {
               <AppButton
                 label={<X size={20} strokeWidth={3} />}
                 type="tertiary"
+                sound="close"
                 onClick={() => setSelectedRef(null)}
                 className="p-2!"
               />

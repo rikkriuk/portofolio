@@ -22,6 +22,7 @@ const ModalShell = ({
     <div role="dialog" aria-modal="true">
       {/* Backdrop sits above page UI (z-48) and below behind-modal character climb (z-50) */}
       <div
+        data-sound="close"
         className="fixed inset-0 z-[49] bg-primary/80"
         onClick={onClose}
       />

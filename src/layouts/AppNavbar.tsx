@@ -96,6 +96,7 @@ const AppNavbar = ({
                   {isDark ? <Sun size={15} strokeWidth={2.5} /> : <Moon size={15} strokeWidth={2.5} />}
                 </span>
               }
+              sound="toggle"
               className="p-2! bg-[#E9D8FD]! text-[#18181B]! dark:bg-[#2E2A40]! dark:text-[#FDE68A]!"
               onClick={(e) => toggleTheme(e)}
             />
@@ -109,6 +110,7 @@ const AppNavbar = ({
                   {langBadgeLabel}
                 </span>
               }
+              sound="toggle"
               className="py-2! px-2! bg-[#A5D8FF]! text-[#18181B]! dark:bg-[#233242]! dark:text-[#93C5FD]!"
               onClick={toggleLocale}
             />
@@ -120,12 +122,14 @@ const AppNavbar = ({
                 </span>
               }
               type={is3DEnabled ? "tertiary" : "primary"}
+              sound="toggle"
               className={`py-2! px-2! ${is3DEnabled ? "bg-[#B2F2BB]! text-[#18181B]! dark:bg-[#21352A]! dark:text-[#86EFAC]!" : "bg-white! dark:bg-[#2A2E39]! dark:text-[#EDEAE2]!"}`}
               onClick={onToggle3D}
             />
             <AppButton
               label={<Menu size={19} />}
               type="tertiary"
+              sound="toggle"
               className="py-2! px-2.5!"
               onClick={handleSidebarToggle}
             />
@@ -138,6 +142,7 @@ const AppNavbar = ({
                   {isDark ? <Sun size={15} strokeWidth={2.5} /> : <Moon size={15} strokeWidth={2.5} />}
                 </span>
               }
+              sound="toggle"
               className="px-2! xl:px-2.5! py-1.5! xl:py-2! bg-[#E9D8FD]! text-[#18181B]! dark:bg-[#2E2A40]! dark:text-[#FDE68A]!"
               onClick={(e) => toggleTheme(e)}
             />
@@ -152,6 +157,7 @@ const AppNavbar = ({
                   {langBadgeLabel}
                 </span>
               }
+              sound="toggle"
               className="bg-[#A5D8FF]! text-[#18181B]! dark:bg-[#233242]! dark:text-[#93C5FD]! px-2! xl:px-2.5! py-1.5! xl:py-2!"
               onClick={toggleLocale}
             />
@@ -168,6 +174,7 @@ const AppNavbar = ({
                   </span>
                 </span>
               }
+              sound="toggle"
               className={`px-2! xl:px-2.5! py-1.5! xl:py-2! ${is3DEnabled ? "bg-[#B2F2BB]! text-[#18181B]! dark:bg-[#21352A]! dark:text-[#86EFAC]!" : "bg-white! dark:bg-[#2A2E39]! dark:text-[#EDEAE2]!"}`}
               onClick={onToggle3D}
             />
@@ -179,6 +186,7 @@ const AppNavbar = ({
                   {lang("nav.resume")}
                 </span>
               }
+              sound="card"
               className="px-2! lg:px-2.5! xl:px-3.5! py-1.5! xl:py-2!"
               onClick={onOpenResume}
             />
@@ -204,6 +212,7 @@ const AppNavbar = ({
       {/* Mobile Drawer & Backdrop placed outside <header> so backdrop-blur never traps fixed positioning */}
       {isSidebarOpen && (
         <div
+          data-sound="close"
           className="fixed inset-0 z-40 bg-primary/50 min-[920px]:hidden"
           onClick={handleSidebarToggle}
         />

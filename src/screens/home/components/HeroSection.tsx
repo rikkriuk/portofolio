@@ -199,6 +199,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
                 </span>
               }
               type="tertiary"
+              sound="card"
               onClick={onOpenResume}
               className="py-4! px-7!"
             />

@@ -104,6 +104,7 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
         <AppButton
           label={<X size={18} strokeWidth={3} />}
           type="tertiary"
+          sound="close"
           onClick={onClose}
           className="p-1.5! sm:p-2! shrink-0"
         />

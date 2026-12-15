@@ -6,6 +6,7 @@ import AppButton from "./components/AppButton";
 import LoadingScreen from "./components/LoadingScreen";
 import ResumeModal from "./components/ResumeModal";
 import ScrollToTopButton from "./components/ScrollToTopButton";
+import { installActionSoundEffects } from "./helpers/soundFx";
 import { useLang } from "./lang";
 import { useTheme } from "./theme";
 import { usePortfolioContent } from "./content/PortfolioContentContext";
@@ -23,6 +24,8 @@ const App = () => {
   const { locale, lang } = useLang();
   const { cms, loading, error, reload } = usePortfolioContent();
   useTheme();
+
+  useEffect(() => installActionSoundEffects(), []);
 
   useEffect(() => {
     const title = lang("title");

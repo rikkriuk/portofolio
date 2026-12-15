@@ -1,4 +1,5 @@
 import type React from "react";
+import type { ActionSoundKind } from "../helpers/soundFx";
 
 type AppButtonProps = {
   label: string | React.ReactNode;
@@ -11,6 +12,7 @@ type AppButtonProps = {
   target?: string;
   rel?: string;
   download?: string | boolean;
+  sound?: ActionSoundKind | "none";
 };
 
 const AppButton = (props: AppButtonProps) => {
@@ -25,6 +27,7 @@ const AppButton = (props: AppButtonProps) => {
     target,
     rel,
     download,
+    sound,
   } = props;
 
   let buttonClassName =
@@ -60,6 +63,7 @@ const AppButton = (props: AppButtonProps) => {
         target={target}
         rel={rel}
         download={download}
+        data-sound={sound}
         onClick={onClick}
         className={buttonClassName}
       >
@@ -72,6 +76,7 @@ const AppButton = (props: AppButtonProps) => {
     <button
       type={buttonType}
       disabled={disabled}
+      data-sound={sound}
       className={`${buttonClassName} ${disabled ? "opacity-60 cursor-not-allowed!" : ""}`}
       onClick={onClick}
     >
