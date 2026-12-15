@@ -38,12 +38,69 @@ export function getElementTotalRotationRad(el: HTMLElement): number {
   return total;
 }
 
+let sharedMetricCtx: CanvasRenderingContext2D | null | undefined;
+const glyphDeltaCache = new Map<string, number | null>();
+
+function getMetricContext(): CanvasRenderingContext2D | null {
+  if (sharedMetricCtx !== undefined) return sharedMetricCtx;
+  if (typeof document === "undefined") {
+    sharedMetricCtx = null;
+    return null;
+  }
+  const canvas = document.createElement("canvas");
+  sharedMetricCtx = canvas.getContext("2d");
+  return sharedMetricCtx;
+}
+
+function measureLowercaseCapDelta(
+  fontEl: HTMLElement,
+  ch: string,
+  fontsLoaded: boolean
+): number | null {
+  if (!/[a-z]/.test(ch)) return 0;
+  const ctx = getMetricContext();
+  if (!ctx) return null;
+  const cs = getComputedStyle(fontEl);
+  const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const key = `${fontsLoaded ? "1" : "0"}|${font}|${ch}`;
+  if (glyphDeltaCache.has(key)) {
+    return glyphDeltaCache.get(key) ?? null;
+  }
+
+  ctx.font = font;
+  const capMetrics = ctx.measureText("H");
+  const chMetrics = ctx.measureText(ch);
+  const capAscent = capMetrics.actualBoundingBoxAscent;
+  const chAscent = chMetrics.actualBoundingBoxAscent;
+
+  let result: number | null = null;
+  if (Number.isFinite(capAscent) && capAscent > 0 && Number.isFinite(chAscent) && chAscent >= 0) {
+    result = Math.max(0, capAscent - chAscent);
+  }
+  if (glyphDeltaCache.size > 400) {
+    glyphDeltaCache.clear();
+  }
+  glyphDeltaCache.set(key, result);
+  return result;
+}
+
 function sampleTextContour(el: HTMLElement): TextSample[] {
   const elRect = el.getBoundingClientRect();
-  const samples: TextSample[] = [];
+  const theta = getElementTotalRotationRad(el);
+  const sinTheta = Math.sin(theta);
+  const halfW = elRect.width / 2;
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
-  const lineLimitY = elRect.top + Math.max(38, elRect.height * 0.55);
+
+  type RawGlyph = {
+    x: number;
+    unrotatedTop: number;
+    rectHeight: number;
+    yOffset: number;
+  };
+  const glyphs: RawGlyph[] = [];
+  let minUnrotatedTop = Infinity;
+  let refLineHeight = 22;
 
   let node: Node | null = walker.nextNode();
   while (node) {
@@ -54,32 +111,63 @@ function sampleTextContour(el: HTMLElement): TextSample[] {
 
     for (let i = 0; i < txt.length; i++) {
       const ch = txt[i];
+      if (!isBadgeSpan && /^\s$/.test(ch)) continue;
       range.setStart(node, i);
       range.setEnd(node, i + 1);
       const rect = range.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) continue;
-      if (rect.top > lineLimitY) continue;
 
       const cxRel = rect.left + rect.width / 2 - elRect.left;
-      let yOff = rect.top - elRect.top;
-
-      if (isBadgeSpan && parentEl) {
-        yOff = parentEl.getBoundingClientRect().top - elRect.top;
-      } else if (ch === " ") {
-        yOff += rect.height * 0.44;
-      } else if (/[A-Z0-9bdfhklt~+]/.test(ch)) {
-        yOff += rect.height * 0.21;
-      } else {
-        yOff += rect.height * 0.37;
+      const unrotatedTop = rect.top - (cxRel - halfW) * sinTheta;
+      if (
+        minUnrotatedTop !== Infinity &&
+        unrotatedTop > minUnrotatedTop + Math.max(18, refLineHeight * 0.9)
+      ) {
+        continue;
       }
 
-      samples.push({ x: cxRel, yOffset: yOff });
+      let yOff = rect.top - elRect.top;
+      if (isBadgeSpan && parentEl) {
+        yOff = parentEl.getBoundingClientRect().top - elRect.top;
+      } else {
+        const fontEl = parentEl || el;
+        const fontsLoaded =
+          typeof document !== "undefined" ? document.fonts?.status === "loaded" : true;
+        const capDelta = measureLowercaseCapDelta(fontEl, ch, fontsLoaded);
+        if (capDelta !== null) {
+          yOff += rect.height * 0.12 + capDelta;
+        } else if (/[A-Z0-9bdfhklt~+]/.test(ch)) {
+          yOff += rect.height * 0.12;
+        } else {
+          yOff += rect.height * 0.25;
+        }
+      }
+
+      if (unrotatedTop < minUnrotatedTop) {
+        minUnrotatedTop = unrotatedTop;
+        refLineHeight = rect.height;
+      }
+
+      glyphs.push({
+        x: cxRel,
+        unrotatedTop,
+        rectHeight: rect.height,
+        yOffset: yOff,
+      });
     }
     node = walker.nextNode();
   }
 
-  samples.sort((a, b) => a.x - b.x);
-  return samples;
+  if (glyphs.length === 0) return [];
+
+  // Keep only the top visual line so multi-line text never drops Mini Riki into lower lines
+  const lineCutoff = minUnrotatedTop + Math.max(10, refLineHeight * 0.58);
+  const topLine = glyphs
+    .filter((g) => g.unrotatedTop <= lineCutoff)
+    .map((g) => ({ x: g.x, yOffset: g.yOffset }));
+
+  topLine.sort((a, b) => a.x - b.x);
+  return topLine;
 }
 
 function interpolateTextContourY(samples: TextSample[], x: number): number | null {
@@ -202,13 +290,41 @@ export function getOuterCardRoot(el: HTMLElement | null): HTMLElement | null {
 }
 
 export function createSurfaceInspector(getViewport: () => { width: number; height: number }) {
-  const contourCache = new WeakMap<HTMLElement, { width: number; samples: TextSample[] }>();
+  const contourCache = new WeakMap<
+    HTMLElement,
+    {
+      width: number;
+      height: number;
+      theta: number;
+      text: string;
+      fontsLoaded: boolean;
+      samples: TextSample[];
+    }
+  >();
 
   const getContourSamples = (el: HTMLElement): TextSample[] => {
     const r = el.getBoundingClientRect();
+    const theta = getElementTotalRotationRad(el);
+    const text = el.textContent ?? "";
+    const fontsLoaded =
+      typeof document !== "undefined" ? document.fonts?.status === "loaded" : true;
     let cached = contourCache.get(el);
-    if (!cached || Math.abs(cached.width - r.width) > 3) {
-      cached = { width: r.width, samples: sampleTextContour(el) };
+    if (
+      !cached ||
+      Math.abs(cached.width - r.width) > 0.5 ||
+      Math.abs(cached.height - r.height) > 0.5 ||
+      Math.abs(cached.theta - theta) > 0.001 ||
+      cached.text !== text ||
+      cached.fontsLoaded !== fontsLoaded
+    ) {
+      cached = {
+        width: r.width,
+        height: r.height,
+        theta,
+        text,
+        fontsLoaded,
+        samples: sampleTextContour(el),
+      };
       contourCache.set(el, cached);
     }
     return cached.samples;
@@ -221,8 +337,26 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     const { r, w0, h0, theta, cx, cy } = getRotatedRectGeometry(el);
     const angleRad = theta;
 
+    if (el.dataset.textContour === "true") {
+      const samples = getContourSamples(el);
+      const xRel = x - r.left;
+      const y0 = interpolateTextContourY(samples, xRel);
+      const yL = interpolateTextContourY(samples, xRel - 6);
+      const yR = interpolateTextContourY(samples, xRel + 6);
+      if (y0 !== null) {
+        // y0 is already measured relative to r.top in rotated screen coordinates, so avoid double-adding theta
+        const visualSlope =
+          yL !== null && yR !== null ? Math.atan2(yR - yL, 12) : angleRad;
+        const clampedTilt = Math.max(-0.22, Math.min(0.22, visualSlope * 0.7));
+        return {
+          y: r.top + window.scrollY + y0,
+          angleRad: clampedTilt,
+        };
+      }
+    }
+
     let baseSurfaceY: number;
-    if (Math.abs(theta) > 0.0005 && el.dataset.textContour !== "true") {
+    if (Math.abs(theta) > 0.0005) {
       const clampedX = Math.max(r.left + 4, Math.min(r.right - 4, x));
       baseSurfaceY =
         cy -
@@ -231,23 +365,7 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
         Math.min(0, Math.sin(theta) * (w0 * 0.01));
     } else {
       const dxFromCenter = Math.max(-r.width / 2, Math.min(r.width / 2, x - cx));
-      baseSurfaceY = r.top + window.scrollY + r.height / 2 - r.height / 2 + dxFromCenter * Math.sin(theta);
-    }
-
-    if (el.dataset.textContour === "true") {
-      const samples = getContourSamples(el);
-      const xRel = x - r.left;
-      const y0 = interpolateTextContourY(samples, xRel);
-      const yL = interpolateTextContourY(samples, xRel - 6);
-      const yR = interpolateTextContourY(samples, xRel + 6);
-      if (y0 !== null) {
-        const waveSlope =
-          yL !== null && yR !== null ? Math.atan2(yR - yL, 12) * 0.7 : 0;
-        return {
-          y: baseSurfaceY + y0,
-          angleRad: angleRad + waveSlope,
-        };
-      }
+      baseSurfaceY = r.top + window.scrollY + dxFromCenter * Math.sin(theta);
     }
 
     return { y: baseSurfaceY, angleRad };
@@ -272,7 +390,7 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
         minElX = Math.max(minElX, charMin);
         maxElX =
           el.dataset.platform === "hero-iam"
-            ? Math.max(minElX, r.right - 7)
+            ? Math.max(minElX, Math.min(r.right - 2, charMax + 1))
             : Math.max(minElX, Math.min(maxElX, charMax));
       }
     }
@@ -406,11 +524,12 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     curY: number
   ): { surfaceY: number; area: number; lineRelY: number } | null => {
     const baseSurfaceY = getTiltedOrWavySurfaceAtX(el, x).y;
+    const isContourText = el.dataset.textContour === "true";
     const isHeadline = /^H[1-4]$/.test(el.tagName) || Boolean(el.closest("h1, h2, h3, h4"));
-    const yFactor = isHeadline ? 0.2 : 0.28;
+    const yFactor = isHeadline ? 0.05 : 0.1;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
-    let best: { surfaceY: number; area: number; lineRelY: number } | null = null;
+    const allRects: DOMRect[] = [];
 
     let node: Node | null = walker.nextNode();
     while (node) {
@@ -431,22 +550,46 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
         const rects = range.getClientRects();
         for (let i = 0; i < rects.length; i++) {
           const lr = rects[i];
-          if (lr.width < 2 || lr.height < 2) continue;
-          if (x < lr.left + 2 || x > lr.right - 2) continue;
-          const surfY = lr.top + curY + lr.height * yFactor;
-          if (prevY <= surfY + 12 && nextY >= surfY) {
-            const area = lr.width * lr.height;
-            if (
-              !best ||
-              surfY < best.surfaceY - 4 ||
-              (Math.abs(surfY - best.surfaceY) <= 4 && area < best.area)
-            ) {
-              best = { surfaceY: surfY, area, lineRelY: surfY - baseSurfaceY };
-            }
+          if (lr.width >= 2 && lr.height >= 2) {
+            allRects.push(lr);
           }
         }
       }
       node = walker.nextNode();
+    }
+
+    if (allRects.length === 0) return null;
+
+    // Land strictly on the top visual line so multi-line headings/paragraphs never swallow Mini Riki into lower lines
+    let minTop = Infinity;
+    let topRefHeight = 20;
+    for (const lr of allRects) {
+      if (lr.top < minTop) {
+        minTop = lr.top;
+        topRefHeight = lr.height;
+      }
+    }
+    const topLineCutoff = minTop + Math.max(8, topRefHeight * 0.35);
+
+    let best: { surfaceY: number; area: number; lineRelY: number } | null = null;
+    for (const lr of allRects) {
+      if (lr.top > topLineCutoff) continue;
+      if (x < lr.left + 2 || x > lr.right - 2) continue;
+      const surfY = isContourText ? baseSurfaceY : lr.top + curY + lr.height * yFactor;
+      if (prevY <= surfY + 12 && nextY >= surfY) {
+        const area = lr.width * lr.height;
+        if (
+          !best ||
+          surfY < best.surfaceY - 4 ||
+          (Math.abs(surfY - best.surfaceY) <= 4 && area < best.area)
+        ) {
+          best = {
+            surfaceY: surfY,
+            area,
+            lineRelY: isContourText ? 0 : surfY - baseSurfaceY,
+          };
+        }
+      }
     }
     return best;
   };
@@ -455,11 +598,21 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     x: number,
     prevY: number,
     nextY: number,
-    ignoreContainers: (HTMLElement | null)[]
+    ignoreContainers: (HTMLElement | null)[],
+    priorityEl?: HTMLElement | null
   ): { el: HTMLElement; surfaceY: number; lineRelY: number } | null => {
+    const curY = window.scrollY;
+    if (priorityEl && priorityEl.isConnected) {
+      const pr = priorityEl.getBoundingClientRect();
+      if (x >= pr.left + 8 && x <= pr.right - 8) {
+        const pSurfY = pr.top + curY;
+        if (prevY <= pSurfY + 14 && nextY >= pSurfY) {
+          return { el: priorityEl, surfaceY: pSurfY, lineRelY: 0 };
+        }
+      }
+    }
     const surfaces = queryDropLandableSurfaces(ignoreContainers);
     const hits: { el: HTMLElement; surfaceY: number; area: number; lineRelY: number }[] = [];
-    const curY = window.scrollY;
 
     for (const el of surfaces) {
       const r = el.getBoundingClientRect();
@@ -507,7 +660,7 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     const { width, height } = getViewport();
     const platforms = queryPlatforms();
     const below = platforms.filter((el) => {
-      if (el.dataset.breakable === "true") return false;
+      if (el.dataset.breakable === "true" || el.dataset.inner === "true") return false;
       const r = el.getBoundingClientRect();
       if (r.top < 70 || r.top > height - 30) return false;
       const topY = r.top + window.scrollY;

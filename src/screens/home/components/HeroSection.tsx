@@ -174,10 +174,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
             className="text-lg md:text-xl font-medium text-primary/90 dark:text-[#EDEAE2]/88 text-center md:text-start max-w-2xl leading-relaxed"
           >
             {lang("hero.bioStart")}{" "}
-            <span
-              data-drop-surface="true"
-              className="inline-block font-bold bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] px-2 py-0.5 border-2 border-primary whitespace-nowrap"
-            >
+            <span className="inline-block font-bold bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] px-2 py-0.5 border-2 border-primary whitespace-nowrap">
               {lang("hero.bioExperience")}
             </span>{" "}
             {lang("hero.bioMiddle")}{" "}

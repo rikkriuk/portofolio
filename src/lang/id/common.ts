@@ -35,7 +35,7 @@ export const idCommon: DeepWidenStrings<typeof enCommon> = {
     copyright: "",
   },
   resume: {
-    badge: "RESUME // RINGKASAN CV",
+    badge: "RESUME // PRATINJAU CV",
     location: "",
     summary: "",
     experienceHeading: "PENGALAMAN",
@@ -45,6 +45,12 @@ export const idCommon: DeepWidenStrings<typeof enCommon> = {
     highlightTitle: "",
     highlightDesc: "",
     contactCta: "HUBUNGI SAYA →",
+    pdfUrl: "https://docs.google.com/document/d/1nKpGcu3sPUYM49L_3wNS47XOlJUbspubtGHnKuUk8gU/edit?usp=sharing",
+    previewTab: "PRATINJAU PDF",
+    summaryTab: "RINGKASAN",
+    downloadPdf: "UNDUH PDF",
+    openDoc: "BUKA DOCS",
+    previewHint: "Memuat pratinjau CV...",
   },
   validation: {
     requiredSuffix: "{name} wajib diisi",

@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 
 export interface CmsSiteProfile {
+  pdfUrl?: string | null;
   general?: {
     brandName?: string;
     versionBadge?: string;

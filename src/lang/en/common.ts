@@ -32,7 +32,7 @@ export const enCommon = {
     copyright: "",
   },
   resume: {
-    badge: "RESUME // CV SUMMARY",
+    badge: "RESUME // CV PREVIEW",
     location: "",
     summary: "",
     experienceHeading: "EXPERIENCE",
@@ -42,6 +42,12 @@ export const enCommon = {
     highlightTitle: "",
     highlightDesc: "",
     contactCta: "CONTACT ME →",
+    pdfUrl: "https://docs.google.com/document/d/1nKpGcu3sPUYM49L_3wNS47XOlJUbspubtGHnKuUk8gU/edit?usp=sharing",
+    previewTab: "PDF PREVIEW",
+    summaryTab: "SUMMARY",
+    downloadPdf: "DOWNLOAD PDF",
+    openDoc: "OPEN DOCS",
+    previewHint: "Loading CV preview...",
   },
   validation: {
     requiredSuffix: "{name} is required",

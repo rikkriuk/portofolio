@@ -5,7 +5,7 @@ type AppButtonProps = {
   type?: "primary" | "secondary" | "tertiary" | "ghost";
   buttonType?: "button" | "submit" | "reset";
   disabled?: boolean;
-  onClick?: () => void;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   className?: string;
   link?: string;
   target?: string;

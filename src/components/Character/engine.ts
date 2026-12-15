@@ -44,8 +44,12 @@ export function mountCharacterEngine({
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   if (prefersReducedMotion) return () => {};
 
-  let width = window.innerWidth;
-  let height = window.innerHeight;
+  let width = Math.round(document.documentElement.clientWidth || window.innerWidth);
+  let height = Math.round(window.innerHeight);
+  let renderWidth = width;
+  let renderHeight = height;
+  let viewTopDocY = window.scrollY;
+  let isFixedOverlayMode = true;
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(
@@ -64,8 +68,10 @@ export function mountCharacterEngine({
     powerPreference: "high-performance",
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(width, height);
+  renderer.setSize(width, height, false);
   renderer.domElement.style.display = "block";
+  renderer.domElement.style.width = "100%";
+  renderer.domElement.style.height = "100%";
   container.appendChild(renderer.domElement);
 
   const ambient = new THREE.AmbientLight(0xffffff, 1.38);
@@ -112,6 +118,7 @@ export function mountCharacterEngine({
   applyThemeLightingAndOutfit(isDarkMode);
   const unsubTheme = subscribeTheme(() => {
     applyThemeLightingAndOutfit(getTheme() === "dark");
+    renderer.render(scene, camera);
   });
 
   const surface = createSurfaceInspector(() => ({ width, height }));
@@ -205,9 +212,66 @@ export function mountCharacterEngine({
   let wallSplatSide: "left" | "right" = "right";
   let wallReboundVx = 0;
   let wallReboundVy = 0;
-  let dizzyPose: "REBAHAN" | "SIT_DIZZY" = "REBAHAN";
-  let awkwardPose: "FACE_PLOP" | "BACK_SLIP" = "FACE_PLOP";
+  let awkwardPose: "L_RIGHT" | "L_LEFT" = "L_RIGHT";
   let dropStartDocY = 180;
+
+  // Modal & Loader Climb Layering & Choreography State
+  type CharacterLayer = "normal" | "behind" | "front" | "loader";
+  let characterLayer: CharacterLayer = "normal";
+  let activeModalEl: HTMLElement | null = null;
+  let modalTargetX = 0;
+  let modalStartX = 0;
+  let modalStartY = 0;
+  let modalPeakY = 0;
+  let modalClimbStartY = 0;
+  let modalClimbEndY = 0;
+
+  let loaderActive = false;
+  let keepLoaderLayerDuringExitJump = false;
+  let loaderCurrentIdx = 0;
+  let loaderDir: 1 | -1 = 1;
+  let loaderPauseTimer = 0;
+  let loaderSteppedEl: HTMLElement | null = null;
+  let loaderStepClearTimer = 0;
+  let loaderHopStartX = 0;
+  let loaderHopStartY = 0;
+  let loaderHopEndX = 0;
+  let loaderHopEndY = 0;
+  let loaderHopPeakY = 0;
+
+  const clearDotStep = () => {
+    if (loaderSteppedEl) {
+      delete loaderSteppedEl.dataset.rikiStepped;
+      loaderSteppedEl = null;
+    }
+    loaderStepClearTimer = 0;
+  };
+
+  const setCharacterLayer = (next: CharacterLayer) => {
+    if (characterLayer === next) return;
+    characterLayer = next;
+    container.style.zIndex =
+      next === "loader"
+        ? "62"
+        : next === "behind"
+          ? "50"
+          : next === "front"
+            ? "55"
+            : "45";
+    if (grabHandleEl) {
+      grabHandleEl.style.zIndex =
+        next === "loader"
+          ? "63"
+          : next === "behind"
+            ? "48"
+            : next === "front"
+              ? "56"
+              : "46";
+    }
+    if (bubbleEl) {
+      bubbleEl.style.zIndex = next === "loader" ? "64" : next === "normal" ? "47" : "57";
+    }
+  };
 
   // Comic Speech Bubble State
   let bubbleText = "";
@@ -284,7 +348,9 @@ export function mountCharacterEngine({
   };
 
   const applyLean = (el: HTMLElement | null, lean: "left" | "right" | "center") => {
-    if (el) el.dataset.rikiLean = lean;
+    if (el && (el.dataset.textContour !== "true" || el.dataset.platform === "hero-iam")) {
+      el.dataset.rikiLean = lean;
+    }
   };
 
   const clearWallBend = () => {
@@ -300,6 +366,64 @@ export function mountCharacterEngine({
       el.dataset.wallBend = side;
       wallBentEl = el;
     }
+  };
+
+  const pickAwkwardL = (): "L_RIGHT" | "L_LEFT" => {
+    if (docX < width * 0.25) return "L_RIGHT";
+    if (docX > width * 0.75) return "L_LEFT";
+    return Math.random() < 0.5 ? "L_RIGHT" : "L_LEFT";
+  };
+
+  const getIdleRestVariant = (el: HTMLElement | null): IdleVariant =>
+    el?.dataset.platform === "hero-iam" || el?.dataset.modalCard === "true"
+      ? "SIT_EDGE"
+      : "BREATHE";
+
+  const getIdleRestYaw = (el: HTMLElement | null): number =>
+    el?.dataset.platform === "hero-iam" || el?.dataset.modalCard === "true" ? 0.72 : 0.18;
+
+  const startModalClimb = (modalEl: HTMLElement) => {
+    const scrollNow = window.scrollY;
+    activeModalEl = modalEl;
+    clearLean(currentEl);
+    clearWallBend();
+    springVisibleTimer = 0;
+    rocketDetached = false;
+    slicedBannerEl = null;
+    stackDropEl = null;
+    willLedgeGrab = false;
+    willMissShortJump = false;
+    isScaredJump = false;
+    idleExploreTimer = 0;
+    idleLineYOffset = 0;
+    queuedAction = "JUMP";
+    queuedEl = modalEl;
+    currentEl = null;
+
+    const mr = modalEl.getBoundingClientRect();
+    const safeLeft = Math.max(24, mr.left + 32);
+    const safeRight = Math.max(safeLeft + 24, mr.right - 96);
+    modalTargetX = Math.max(safeLeft, Math.min(safeRight, mr.left + mr.width * 0.26));
+    modalStartX = Math.max(20, Math.min(width - 20, docX));
+    modalStartY = Math.max(scrollNow + 40, Math.min(scrollNow + height - 20, docY));
+    docX = modalStartX;
+    docY = modalStartY;
+
+    const modalTopDocY = mr.top + scrollNow;
+    const climbDepth = Math.min(115, Math.max(82, mr.height * 0.28));
+    modalClimbStartY = Math.min(mr.bottom + scrollNow - 24, modalTopDocY + climbDepth);
+    modalClimbEndY = modalTopDocY + 48;
+    modalPeakY = Math.max(scrollNow + 44, Math.min(modalStartY, modalClimbStartY) - 48);
+
+    setCharacterLayer("behind");
+    vx = 0;
+    vy = 0;
+    surfaceTiltZ = 0;
+    stateTimer = 0;
+    stateDuration = 0.42;
+    targetYaw = modalTargetX >= modalStartX ? 0.65 : -0.65;
+    mode = "MODAL_JUMP_BEHIND";
+    setBubble("UP!!", 0.9, "cyan");
   };
 
   const findInteriorSiblingStep = (el: HTMLElement): HTMLElement | null => {
@@ -677,7 +801,7 @@ export function mountCharacterEngine({
           minLandX = Math.max(minLandX, r.left + samples[0].x + 2);
           maxLandX =
             el.dataset.platform === "hero-iam"
-              ? Math.max(minLandX, r.right - 7)
+              ? Math.max(minLandX, Math.min(r.right - 2, r.left + samples[samples.length - 1].x - 1))
               : Math.max(minLandX, Math.min(maxLandX, r.left + samples[samples.length - 1].x - 2));
         }
       }
@@ -712,18 +836,19 @@ export function mountCharacterEngine({
     lastHopScrollY = window.scrollY;
 
     if (surfaceType === "CRASH") {
+      awkwardPose = pickAwkwardL();
       squash = 1.4;
       mode = "CRASH_RECOVERY";
       stateTimer = 0;
-      stateDuration = 0.85;
-      targetYaw = 0;
+      stateDuration = 1.15;
+      targetYaw = awkwardPose === "L_RIGHT" ? Math.PI * 0.48 : -Math.PI * 0.48;
       setBubble("ADUUHH!", 1.8, "pink");
     } else if (surfaceType === "AWKWARD") {
-      awkwardPose = Math.random() < 0.5 ? "FACE_PLOP" : "BACK_SLIP";
+      awkwardPose = pickAwkwardL();
       mode = "AWKWARD_LANDING";
       stateTimer = 0;
       stateDuration = 1.5;
-      targetYaw = facingYaw >= 0 ? 0.35 : -0.35;
+      targetYaw = awkwardPose === "L_RIGHT" ? Math.PI * 0.48 : -Math.PI * 0.48;
       setBubble(Math.random() < 0.5 ? "ADUUHH!" : "AWW!!", 1.4, "yellow");
     } else if (surfaceType === "STUMBLE") {
       squash = 0.9;
@@ -734,22 +859,100 @@ export function mountCharacterEngine({
     } else {
       squash = Math.min(1.2, Math.max(0.7, impactVy / 520));
       mode = "IDLE";
-      idleVariant = el?.dataset.platform === "hero-iam" ? "SIT_EDGE" : "BREATHE";
+      idleVariant = getIdleRestVariant(el);
       idleVariantTimer = 0;
-      targetYaw = el?.dataset.platform === "hero-iam" ? 0.72 : 0.18;
+      targetYaw = getIdleRestYaw(el);
+    }
+  };
+
+  const syncCanvasPlacement = (scrollY: number, force = false) => {
+    const OVERSCAN = 280;
+    const shouldUseFixed = characterLayer !== "normal";
+    const nextW = Math.max(1, Math.round(document.documentElement.clientWidth || window.innerWidth));
+    const nextH = Math.max(1, Math.round(window.innerHeight));
+
+    if (shouldUseFixed) {
+      viewTopDocY = scrollY;
+      const sizeChanged = force || !isFixedOverlayMode || renderWidth !== nextW || renderHeight !== nextH;
+      width = nextW;
+      height = nextH;
+      isFixedOverlayMode = true;
+      if (sizeChanged) {
+        renderWidth = nextW;
+        renderHeight = nextH;
+        container.style.position = "fixed";
+        container.style.top = "0px";
+        container.style.left = "0px";
+        container.style.right = "0px";
+        container.style.bottom = "0px";
+        container.style.width = "";
+        container.style.height = "";
+        camera.left = -renderWidth / 2;
+        camera.right = renderWidth / 2;
+        camera.top = renderHeight / 2;
+        camera.bottom = -renderHeight / 2;
+        camera.updateProjectionMatrix();
+        renderer.setSize(renderWidth, renderHeight, false);
+        riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
+      }
+      return;
+    }
+
+    const footerBottom =
+      (document.querySelector<HTMLElement>("footer")?.getBoundingClientRect().bottom ?? 0) + scrollY;
+    const mainBottom =
+      (document.querySelector<HTMLElement>("main")?.getBoundingClientRect().bottom ?? 0) + scrollY;
+    const maxDocH = Math.max(nextH, Math.ceil(Math.max(footerBottom, mainBottom)));
+    const desiredBufferH = Math.min(maxDocH, nextH + OVERSCAN * 2);
+
+    const scrolledAboveBuffer = scrollY < viewTopDocY + 36 && viewTopDocY > 0;
+    const scrolledBelowBuffer =
+      scrollY + nextH > viewTopDocY + renderHeight - 36 && viewTopDocY + renderHeight < maxDocH;
+    const widthChanged = nextW !== renderWidth;
+    const bufferNeedsGrowth =
+      desiredBufferH > renderHeight + 40 || (renderHeight > maxDocH && maxDocH > 0);
+
+    if (
+      force ||
+      isFixedOverlayMode ||
+      widthChanged ||
+      bufferNeedsGrowth ||
+      scrolledAboveBuffer ||
+      scrolledBelowBuffer
+    ) {
+      width = nextW;
+      height = nextH;
+      isFixedOverlayMode = false;
+      renderWidth = nextW;
+      renderHeight = Math.min(maxDocH, Math.max(desiredBufferH, nextH + 120));
+      viewTopDocY = Math.max(
+        0,
+        Math.min(Math.max(0, maxDocH - renderHeight), Math.round(scrollY - OVERSCAN))
+      );
+
+      container.style.position = "absolute";
+      container.style.left = "0px";
+      container.style.top = `${viewTopDocY}px`;
+      container.style.right = "auto";
+      container.style.bottom = "auto";
+      container.style.width = `${renderWidth}px`;
+      container.style.height = `${renderHeight}px`;
+
+      camera.left = -renderWidth / 2;
+      camera.right = renderWidth / 2;
+      camera.top = renderHeight / 2;
+      camera.bottom = -renderHeight / 2;
+      camera.updateProjectionMatrix();
+      renderer.setSize(renderWidth, renderHeight, false);
+      riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
+    } else {
+      width = nextW;
+      height = nextH;
     }
   };
 
   const handleResize = () => {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    camera.left = -width / 2;
-    camera.right = width / 2;
-    camera.top = height / 2;
-    camera.bottom = -height / 2;
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
-    riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
+    syncCanvasPlacement(window.scrollY, true);
   };
 
   const handleArenaHit = (evt: Event) => {
@@ -796,6 +999,9 @@ export function mountCharacterEngine({
       ptrSamples.push({ x: clientX, y: clientY, t: nowMs });
       lastBurst = { vx: 0, vy: 0, speed: 0, t: nowMs };
       targetYaw = dragSideDir * Math.PI * 0.42;
+      if (activeModalEl) {
+        setCharacterLayer("front");
+      }
       mode = "DRAGGED";
       setBubble("WOAHHH!!", 1.6, "cyan");
     },
@@ -835,7 +1041,9 @@ export function mountCharacterEngine({
       );
       targetYaw = dragSideDir * Math.PI * 0.42;
       if (grabHandleEl) {
-        grabHandleEl.style.transform = `translate3d(${docX.toFixed(1)}px, ${(docY - curScroll).toFixed(1)}px, 0)`;
+        const hy = isFixedOverlayMode ? docY - curScroll : docY;
+        grabHandleEl.style.position = isFixedOverlayMode ? "fixed" : "absolute";
+        grabHandleEl.style.transform = `translate3d(${docX.toFixed(1)}px, ${hy.toFixed(1)}px, 0)`;
       }
       if (bubbleTimer < 0.25) {
         setBubble("WOAHHH!!", 0.9, "cyan");
@@ -895,6 +1103,7 @@ export function mountCharacterEngine({
   };
 
   window.addEventListener("resize", handleResize);
+  window.visualViewport?.addEventListener("resize", handleResize);
   window.addEventListener("riki:arena-hit", handleArenaHit);
   window.addEventListener("pointermove", handleWindowPointerMove, { passive: true });
   window.addEventListener("pointerup", handleWindowPointerUp);
@@ -905,18 +1114,147 @@ export function mountCharacterEngine({
   let rafId = 0;
 
   const animate = (now: number) => {
+    const curScrollY = window.scrollY;
+    syncCanvasPlacement(curScrollY);
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
     clock += dt;
     if (landingSwatTimer > 0) landingSwatTimer = Math.max(0, landingSwatTimer - dt);
     if (bubbleTimer > 0) bubbleTimer = Math.max(0, bubbleTimer - dt);
 
-    const curScrollY = window.scrollY;
     const rawScrollDelta = curScrollY - lastScrollY;
     lastScrollY = curScrollY;
     smoothVelocity = smoothVelocity * 0.72 + rawScrollDelta * 0.28;
     if (Math.abs(rawScrollDelta) > 1) {
       idleExploreTimer = 0;
+    }
+
+    if (loaderStepClearTimer > 0) {
+      loaderStepClearTimer -= dt;
+      if (loaderStepClearTimer <= 0) {
+        clearDotStep();
+      }
+    }
+
+    const foundLoaderEl = document.querySelector<HTMLElement>('[data-loading-screen="true"]');
+    const dotPoint = (dotEl: HTMLElement) => {
+      const r = dotEl.getBoundingClientRect();
+      return {
+        x: r.left + r.width / 2,
+        y: r.top + curScrollY + 2,
+      };
+    };
+
+    if (
+      foundLoaderEl &&
+      foundLoaderEl.dataset.loadingExiting !== "true" &&
+      !loaderActive &&
+      !keepLoaderLayerDuringExitJump
+    ) {
+      const firstDot =
+        foundLoaderEl.querySelector<HTMLElement>('[data-loader-dot="0"][data-dot-visible="true"]') ??
+        foundLoaderEl.querySelector<HTMLElement>('[data-loader-dot="0"]');
+      if (firstDot) {
+        const pt = dotPoint(firstDot);
+        loaderActive = true;
+        loaderCurrentIdx = 0;
+        loaderDir = 1;
+        loaderPauseTimer = 0;
+        currentEl = null;
+        queuedEl = null;
+        idleLineYOffset = 0;
+        docX = pt.x;
+        docY = pt.y - 38;
+        loaderHopStartX = docX;
+        loaderHopStartY = docY;
+        loaderHopEndX = pt.x;
+        loaderHopEndY = pt.y;
+        loaderHopPeakY = pt.y - 42;
+        stateTimer = 0;
+        stateDuration = 0.22;
+        vx = 0;
+        vy = 120;
+        targetYaw = 0.45;
+        setCharacterLayer("loader");
+        mode = "LOADER_HOP";
+      }
+    } else if (loaderActive && foundLoaderEl && foundLoaderEl.dataset.loadingExiting === "true") {
+      loaderActive = false;
+      keepLoaderLayerDuringExitJump = true;
+      clearDotStep();
+      currentEl = null;
+      queuedEl = null;
+      willLedgeGrab = false;
+      isScaredJump = false;
+      idleLineYOffset = 0;
+      const heroTarget =
+        document.querySelector<HTMLElement>('[data-platform="hero-iam"]') ??
+        surface.findBestVisiblePlatformNearX(docX);
+      if (heroTarget && heroTarget.isConnected) {
+        const pt = surface.getClosestLandingPoint(heroTarget, docX);
+        queuedEl = heroTarget;
+        queuedPoint = pt;
+        const needsWideJump =
+          Math.abs(pt.y - docY) > 200 || Math.abs(pt.x - docX) > getMaxJumpReachX();
+        launchProjectileJump(pt.x, pt.y, needsWideJump, false);
+        setBubble(heroTarget.dataset.platform === "hero-iam" ? "HALO!!" : "WEE!!", 1.0, "cyan");
+      } else {
+        keepLoaderLayerDuringExitJump = false;
+        setCharacterLayer("normal");
+        mode = "IDLE";
+      }
+    } else if (!foundLoaderEl && (loaderActive || keepLoaderLayerDuringExitJump)) {
+      loaderActive = false;
+      keepLoaderLayerDuringExitJump = false;
+      clearDotStep();
+      if (!activeModalEl) {
+        setCharacterLayer("normal");
+      }
+    }
+
+    const foundModalEl =
+      foundLoaderEl || keepLoaderLayerDuringExitJump
+        ? null
+        : document.querySelector<HTMLElement>('[data-modal-card="true"]');
+    if (foundModalEl && foundModalEl !== activeModalEl) {
+      startModalClimb(foundModalEl);
+    } else if (!foundModalEl && activeModalEl) {
+      const wasModalEl = activeModalEl;
+      activeModalEl = null;
+      clearLean(currentEl);
+      clearWallBend();
+      currentEl = null;
+      queuedEl = null;
+      queuedAction = "JUMP";
+      willLedgeGrab = false;
+      willMissShortJump = false;
+      isScaredJump = false;
+      idleExploreTimer = 0;
+      idleLineYOffset = 0;
+      setCharacterLayer("normal");
+
+      docX = Math.max(28, Math.min(width - 28, docX));
+      docY = Math.max(curScrollY + 24, Math.min(curScrollY + height - 20, docY));
+      if (wasModalEl === slicedBannerEl) slicedBannerEl = null;
+
+      if (mode !== "DRAGGED") {
+        const bestTarget = surface.findBestVisiblePlatformNearX(docX);
+        if (bestTarget) {
+          const pt = surface.getClosestLandingPoint(bestTarget, docX);
+          queuedEl = bestTarget;
+          queuedPoint = pt;
+          willLedgeGrab = bestTarget.dataset.breakable !== "true" && Math.abs(pt.y - docY) > 120;
+          const needsWideJump =
+            Math.abs(pt.y - docY) > 200 || Math.abs(pt.x - docX) > getMaxJumpReachX();
+          launchProjectileJump(pt.x, pt.y, needsWideJump, false);
+          setBubble("WEE!!", 0.9, "cyan");
+        } else {
+          vx = 0;
+          vy = -120;
+          dropStartDocY = docY;
+          mode = "FALL_GRAVITY";
+        }
+      }
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -929,7 +1267,7 @@ export function mountCharacterEngine({
       p.mesh.rotation.y += 13 * dt;
       const mat = p.mesh.material as THREE.MeshBasicMaterial;
       mat.opacity = Math.max(0, 1 - p.life / p.maxLife);
-      p.mesh.position.set(p.x - width / 2, height / 2 - (p.y - curScrollY), 20);
+      p.mesh.position.set(p.x - renderWidth / 2, renderHeight / 2 - (p.y - viewTopDocY), 20);
       if (p.life >= p.maxLife) {
         scene.remove(p.mesh);
         p.mesh.geometry.dispose();
@@ -966,8 +1304,8 @@ export function mountCharacterEngine({
       }
       springPad.coilGroup.scale.set(1, Math.max(0.35, springSquishY), 1);
       springPad.group.position.set(
-        springDocX - width / 2,
-        height / 2 - (springDocY - curScrollY),
+        springDocX - renderWidth / 2,
+        renderHeight / 2 - (springDocY - viewTopDocY),
         -4
       );
     } else {
@@ -983,6 +1321,12 @@ export function mountCharacterEngine({
       mode === "GUTTER_FREEFALL" ||
       mode === "ROCKET_TETHER_ASCENT" ||
       mode === "ROCKET_SWING_LAUNCH" ||
+      mode === "MODAL_JUMP_BEHIND" ||
+      mode === "MODAL_CLIMB_BEHIND" ||
+      mode === "LOADER_HOP" ||
+      loaderActive ||
+      keepLoaderLayerDuringExitJump ||
+      activeModalEl !== null ||
       mode === "DRAGGED" ||
       mode === "THROWN" ||
       mode === "WALL_SPLAT" ||
@@ -1091,7 +1435,13 @@ export function mountCharacterEngine({
       if (mode === "THROWN" && ((vy > 0 && !skipFloorMidAirFlight) || hitDocBottom)) {
         const hit = skipFloorMidAirFlight
           ? null
-          : surface.findDropSurfaceCrossing(docX, prevY, docY, [container, grabHandleEl]);
+          : surface.findDropSurfaceCrossing(
+              docX,
+              prevY,
+              docY,
+              [container, grabHandleEl],
+              activeModalEl
+            );
         let hitEl: HTMLElement | null = hit?.el ?? null;
         let hitY = hit?.surfaceY ?? docY;
 
@@ -1143,19 +1493,19 @@ export function mountCharacterEngine({
           lastHopScrollY = curScrollY;
 
           if (wasWallSlammed) {
-            dizzyPose = Math.random() < 0.5 ? "REBAHAN" : "SIT_DIZZY";
+            awkwardPose = pickAwkwardL();
             mode = "DIZZY_STUNNED";
             stateTimer = 0;
-            stateDuration = 5.0;
-            targetYaw = 0.25;
+            stateDuration = 4.2;
+            targetYaw = awkwardPose === "L_RIGHT" ? Math.PI * 0.48 : -Math.PI * 0.48;
             setBubble("ADUUHH..", 3.2, "pink");
             spawnBurst(docX, docY + 4, [0xffe066, 0x4f46e5, 0x18181b], 16, 4.5);
-          } else if (isDeepFall && Math.random() < 0.25) {
-            awkwardPose = Math.random() < 0.5 ? "FACE_PLOP" : "BACK_SLIP";
+          } else if (isDeepFall && Math.random() < 0.45) {
+            awkwardPose = pickAwkwardL();
             mode = "AWKWARD_LANDING";
             stateTimer = 0;
             stateDuration = 1.5;
-            targetYaw = facingYaw >= 0 ? 0.3 : -0.3;
+            targetYaw = awkwardPose === "L_RIGHT" ? Math.PI * 0.48 : -Math.PI * 0.48;
             setBubble(Math.random() < 0.5 ? "ADUUHH!" : "AWW!!", 1.4, "yellow");
           } else if (prevVy >= 380) {
             mode = "STUMBLE_RECOVER";
@@ -1165,8 +1515,9 @@ export function mountCharacterEngine({
           } else {
             squash = Math.min(1.1, Math.max(0.65, prevVy / 520));
             mode = "IDLE";
-            idleVariant = "BREATHE";
+            idleVariant = getIdleRestVariant(currentEl);
             idleVariantTimer = 0;
+            targetYaw = getIdleRestYaw(currentEl);
           }
         }
       }
@@ -1184,8 +1535,9 @@ export function mountCharacterEngine({
       stateTimer += dt;
       if (stateTimer >= stateDuration) {
         mode = "IDLE";
-        idleVariant = "BREATHE";
+        idleVariant = getIdleRestVariant(currentEl);
         idleVariantTimer = 0;
+        targetYaw = getIdleRestYaw(currentEl);
         lastHopScrollY = curScrollY;
       }
     } else if (mode === "STUMBLE_RECOVER") {
@@ -1197,8 +1549,9 @@ export function mountCharacterEngine({
       stateTimer += dt;
       if (stateTimer >= stateDuration) {
         mode = "IDLE";
-        idleVariant = "BREATHE";
+        idleVariant = getIdleRestVariant(currentEl);
         idleVariantTimer = 0;
+        targetYaw = getIdleRestYaw(currentEl);
       }
     } else if (mode === "SLICE_RUN") {
       if (currentEl && currentEl.isConnected) {
@@ -1843,6 +2196,125 @@ export function mountCharacterEngine({
           landOnElement(queuedEl, prevVy);
         }
       }
+    } else if (mode === "LOADER_HOP") {
+      surfaceTiltZ *= 0.85;
+      const loaderContainer = document.querySelector<HTMLElement>('[data-loading-screen="true"]');
+      const curDotEl = loaderContainer?.querySelector<HTMLElement>(
+        `[data-loader-dot="${loaderCurrentIdx}"]`
+      );
+      if (curDotEl && curDotEl.isConnected) {
+        const curPt = dotPoint(curDotEl);
+        loaderHopEndX = curPt.x;
+        loaderHopEndY = curPt.y;
+      }
+
+      if (loaderPauseTimer > 0 || stateTimer >= stateDuration) {
+        docX = loaderHopEndX;
+        docY = loaderHopEndY;
+        vy = 0;
+        vx = 0;
+        loaderPauseTimer = Math.max(0, loaderPauseTimer - dt);
+        if (loaderPauseTimer <= 0 && loaderContainer) {
+          let nextDir = loaderDir;
+          if (loaderCurrentIdx >= 3) nextDir = -1;
+          else if (loaderCurrentIdx <= 0) nextDir = 1;
+          const nextIdx = loaderCurrentIdx + nextDir;
+          const nextDotEl = loaderContainer.querySelector<HTMLElement>(
+            `[data-loader-dot="${nextIdx}"][data-dot-visible="true"]`
+          );
+          if (nextDotEl) {
+            const nextPt = dotPoint(nextDotEl);
+            loaderDir = nextDir;
+            loaderCurrentIdx = nextIdx;
+            loaderHopStartX = docX;
+            loaderHopStartY = docY;
+            loaderHopEndX = nextPt.x;
+            loaderHopEndY = nextPt.y;
+            loaderHopPeakY = Math.min(docY, nextPt.y) - 42;
+            stateTimer = 0;
+            stateDuration = 0.25;
+            vy = -150;
+            targetYaw = nextPt.x >= docX ? 0.65 : -0.65;
+          }
+        }
+      } else {
+        stateTimer += dt;
+        const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+        const inv = 1 - p;
+        docX = loaderHopStartX + (loaderHopEndX - loaderHopStartX) * p;
+        docY = inv * inv * loaderHopStartY + 2 * inv * p * loaderHopPeakY + p * p * loaderHopEndY;
+        vy =
+          (2 * inv * (loaderHopPeakY - loaderHopStartY) +
+            2 * p * (loaderHopEndY - loaderHopPeakY)) /
+          Math.max(0.01, stateDuration);
+        if (p >= 1) {
+          docX = loaderHopEndX;
+          docY = loaderHopEndY;
+          vy = 0;
+          squash = 0.85;
+          loaderPauseTimer = 0.08;
+          if (curDotEl && curDotEl.isConnected) {
+            clearDotStep();
+            curDotEl.dataset.rikiStepped = "true";
+            loaderSteppedEl = curDotEl;
+            loaderStepClearTimer = 0.16;
+          }
+        }
+      }
+    } else if (mode === "MODAL_JUMP_BEHIND") {
+      stateTimer += dt;
+      const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+      if (activeModalEl && activeModalEl.isConnected) {
+        const mr = activeModalEl.getBoundingClientRect();
+        const safeLeft = Math.max(24, mr.left + 32);
+        const safeRight = Math.max(safeLeft + 24, mr.right - 96);
+        modalTargetX = Math.max(safeLeft, Math.min(safeRight, modalTargetX));
+        const modalTopDocY = mr.top + curScrollY;
+        const climbDepth = Math.min(115, Math.max(82, mr.height * 0.28));
+        modalClimbStartY = Math.min(mr.bottom + curScrollY - 24, modalTopDocY + climbDepth);
+      }
+      const easedX = 1 - Math.pow(1 - p, 2);
+      const inv = 1 - p;
+      docX = modalStartX + (modalTargetX - modalStartX) * easedX;
+      docY = inv * inv * modalStartY + 2 * inv * p * modalPeakY + p * p * modalClimbStartY;
+      vy =
+        (2 * inv * (modalPeakY - modalStartY) + 2 * p * (modalClimbStartY - modalPeakY)) /
+        Math.max(0.01, stateDuration);
+      surfaceTiltZ *= 0.85;
+      if (p >= 1) {
+        docX = modalTargetX;
+        docY = modalClimbStartY;
+        vx = 0;
+        vy = 0;
+        stateTimer = 0;
+        stateDuration = 0.62;
+        targetYaw = 0.14;
+        mode = "MODAL_CLIMB_BEHIND";
+      }
+    } else if (mode === "MODAL_CLIMB_BEHIND") {
+      stateTimer += dt;
+      const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+      if (activeModalEl && activeModalEl.isConnected) {
+        const mr = activeModalEl.getBoundingClientRect();
+        const safeLeft = Math.max(24, mr.left + 32);
+        const safeRight = Math.max(safeLeft + 24, mr.right - 96);
+        docX = Math.max(safeLeft, Math.min(safeRight, modalTargetX));
+        ledgeTopY = mr.top + curScrollY;
+        modalClimbEndY = ledgeTopY + 48;
+      }
+      const eased = 1 - Math.pow(1 - p, 2);
+      docY = modalClimbStartY + (modalClimbEndY - modalClimbStartY) * eased;
+      surfaceTiltZ *= 0.85;
+      if (p >= 1) {
+        docY = modalClimbEndY;
+        queuedEl = activeModalEl;
+        queuedAction = "JUMP";
+        mode = "LEDGE_GRAB";
+        stateTimer = 0;
+        stateDuration = 0.28;
+        targetYaw = 0.14;
+        setBubble("HAP!", 0.6, "yellow");
+      }
     } else if (mode === "LEDGE_GRAB") {
       surfaceTiltZ *= 0.85;
       if (queuedEl && queuedEl.isConnected) {
@@ -1859,6 +2331,9 @@ export function mountCharacterEngine({
       stateTimer += dt;
       const p = Math.min(1, stateTimer / stateDuration);
       const eased = 1 - Math.pow(1 - p, 2);
+      if (activeModalEl && queuedEl === activeModalEl && p >= 0.36) {
+        setCharacterLayer("front");
+      }
       if (queuedAction === "WALL_CLIMB_TARGET" && queuedEl && queuedEl.isConnected) {
         const corner = getCardCornerTop(queuedEl, activeWallSide, width);
         const pullTopX = corner.x + (activeWallSide === "right" ? -10 : 10);
@@ -1884,19 +2359,26 @@ export function mountCharacterEngine({
       stateTimer += dt;
       if (stateTimer >= stateDuration) {
         mode = "IDLE";
-        idleVariant = "BREATHE";
+        idleVariant = getIdleRestVariant(currentEl);
+        idleVariantTimer = 0;
+        targetYaw = getIdleRestYaw(currentEl);
       }
     } else {
       // IDLE
+      const isModalRest =
+        currentEl?.dataset.modalCard === "true" ||
+        (activeModalEl !== null && currentEl === activeModalEl);
       idleVariantTimer += dt;
-      if (currentEl?.dataset.platform === "hero-iam") {
+      if (currentEl?.dataset.platform === "hero-iam" || isModalRest) {
         idleVariant = "SIT_EDGE";
         targetYaw = 0.72;
       } else if (idleVariantTimer > 3.0) {
         idleVariantTimer = 0;
+        const allowSitEdge =
+          currentEl?.dataset.textContour !== "true" && currentEl?.dataset.platform !== "hero-role";
         const variants: IdleVariant[] = [
           "BREATHE",
-          currentEl?.dataset.platform === "hero-role" ? "STRETCH" : "SIT_EDGE",
+          allowSitEdge ? "SIT_EDGE" : "STRETCH",
           "LOOK_AROUND",
           "HOP_WARMUP",
         ];
@@ -1906,10 +2388,24 @@ export function mountCharacterEngine({
 
       if (currentEl && currentEl.isConnected) {
         const r = currentEl.getBoundingClientRect();
-        const minOffset = currentEl.dataset.platform === "hero-iam" ? 6 : 10;
-        const maxOffset = currentEl.dataset.platform === "hero-iam" ? r.width - 4 : r.width - 10;
+        let minOffset = isModalRest ? 28 : currentEl.dataset.platform === "hero-iam" ? 6 : 10;
+        let maxOffset = isModalRest
+          ? Math.max(minOffset, r.width - 96)
+          : currentEl.dataset.platform === "hero-iam"
+            ? r.width - 4
+            : r.width - 10;
+        if (currentEl.dataset.textContour === "true" && idleLineYOffset === 0) {
+          const samples = surface.getContourSamples(currentEl);
+          if (samples.length > 0) {
+            minOffset = Math.max(minOffset, samples[0].x + 2);
+            maxOffset =
+              currentEl.dataset.platform === "hero-iam"
+                ? Math.max(minOffset, Math.min(r.width - 2, samples[samples.length - 1].x - 1))
+                : Math.max(minOffset, Math.min(maxOffset, samples[samples.length - 1].x - 2));
+          }
+        }
         const desiredX = clampWallXToViewport(
-          r.left + Math.min(idleOffsetX, Math.max(minOffset, maxOffset)),
+          r.left + Math.max(minOffset, Math.min(idleOffsetX, maxOffset)),
           width
         );
         docX += (desiredX - docX) * Math.min(1, dt * 10);
@@ -1918,38 +2414,54 @@ export function mountCharacterEngine({
         docY = surf.y + idleLineYOffset;
         surfaceTiltZ += (-surf.angleRad - surfaceTiltZ) * Math.min(1, dt * 14);
 
-        const scrollDelta = curScrollY - lastHopScrollY;
-        const outTop = r.top < 84;
-        const outBottom = r.top > height - 48;
-        const isNormalScroll = Math.abs(smoothVelocity) < 20;
-
-        if (isNormalScroll && (r.top > height * 1.15 || r.bottom < -height * 0.25)) {
-          const best = surface.findBestVisiblePlatformNearX(docX);
-          if (best) {
-            startGutterEscape(best, r.top > height * 1.15 ? "up" : "down");
+        if (activeModalEl && activeModalEl.isConnected) {
+          if (currentEl !== activeModalEl) {
+            idleExploreTimer += dt;
+            if (idleExploreTimer > 0.9) {
+              idleExploreTimer = 0;
+              startModalClimb(activeModalEl);
+            }
           }
-        } else if (isNormalScroll && (outTop || (scrollDelta > 82 && rawScrollDelta > 0))) {
-          const next = surface.findNextReachablePlatform("down", currentEl, docX, docY);
-          if (next) beginSequenceTo(next);
-        } else if (
-          isNormalScroll &&
-          (outBottom || (scrollDelta < -82 && rawScrollDelta < 0))
-        ) {
-          const prev = surface.findNextReachablePlatform("up", currentEl, docX, docY);
-          if (prev) beginSequenceTo(prev);
-        } else if (
-          currentEl.dataset.platform !== "hero-iam" &&
-          Math.abs(rawScrollDelta) < 1 &&
-          Math.abs(smoothVelocity) < 2 &&
-          getOuterCardRoot(currentEl) !== null
-        ) {
-          idleExploreTimer += dt;
-          if (idleExploreTimer > 3.6) {
-            idleExploreTimer = 0;
-            const innerStep = findInteriorSiblingStep(currentEl);
-            if (innerStep) beginSequenceTo(innerStep);
+        } else {
+          const scrollDelta = curScrollY - lastHopScrollY;
+          const outTop = r.top < 84;
+          const outBottom = r.top > height - 48;
+          const isNormalScroll = Math.abs(smoothVelocity) < 20;
+          const hopScrollThreshold = width < 640 ? 150 : 96;
+
+          if (isNormalScroll && (r.top > height * 1.15 || r.bottom < -height * 0.25)) {
+            const best = surface.findBestVisiblePlatformNearX(docX);
+            if (best) {
+              startGutterEscape(best, r.top > height * 1.15 ? "up" : "down");
+            }
+          } else if (
+            isNormalScroll &&
+            (outTop || (scrollDelta > hopScrollThreshold && rawScrollDelta > 0))
+          ) {
+            const next = surface.findNextReachablePlatform("down", currentEl, docX, docY);
+            if (next) beginSequenceTo(next);
+          } else if (
+            isNormalScroll &&
+            (outBottom || (scrollDelta < -hopScrollThreshold && rawScrollDelta < 0))
+          ) {
+            const prev = surface.findNextReachablePlatform("up", currentEl, docX, docY);
+            if (prev) beginSequenceTo(prev);
+          } else if (
+            currentEl.dataset.platform !== "hero-iam" &&
+            Math.abs(rawScrollDelta) < 1 &&
+            Math.abs(smoothVelocity) < 2 &&
+            getOuterCardRoot(currentEl) !== null
+          ) {
+            idleExploreTimer += dt;
+            if (idleExploreTimer > 3.6) {
+              idleExploreTimer = 0;
+              const innerStep = findInteriorSiblingStep(currentEl);
+              if (innerStep) beginSequenceTo(innerStep);
+            }
           }
         }
+      } else if (activeModalEl && activeModalEl.isConnected) {
+        startModalClimb(activeModalEl);
       } else {
         const best = surface.findBestVisiblePlatformNearX(docX);
         if (best) {
@@ -2011,7 +2523,11 @@ export function mountCharacterEngine({
     let yawDiff = targetYaw - facingYaw;
     while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
     while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-    facingYaw += yawDiff * Math.min(1, dt * 12);
+    const yawRate =
+      mode === "AWKWARD_LANDING" || mode === "CRASH_RECOVERY" || mode === "DIZZY_STUNNED"
+        ? 18
+        : 12;
+    facingYaw += yawDiff * Math.min(1, dt * yawRate);
     riki.root.rotation.y = facingYaw;
     riki.root.rotation.z = surfaceTiltZ;
 
@@ -2029,7 +2545,6 @@ export function mountCharacterEngine({
       vy,
       isScaredJump,
       isHardThrow,
-      dizzyPose,
       awkwardPose,
       squash,
       rocketAnchorX,
@@ -2038,9 +2553,9 @@ export function mountCharacterEngine({
       rocketDetached,
       rocketDocX,
       rocketDocY,
-      width,
-      height,
-      curScrollY,
+      width: renderWidth,
+      height: renderHeight,
+      curScrollY: viewTopDocY,
       docX,
       docY,
       onSquashChange: (next) => {
@@ -2058,11 +2573,15 @@ export function mountCharacterEngine({
 
     if (grabHandleEl) {
       const onScreen =
+        characterLayer !== "behind" &&
+        characterLayer !== "loader" &&
         screenY >= -60 &&
         screenY <= height + 70 &&
         screenX >= -40 &&
         screenX <= width + 40;
-      grabHandleEl.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
+      const handleY = isFixedOverlayMode ? screenY : docY;
+      grabHandleEl.style.position = isFixedOverlayMode ? "fixed" : "absolute";
+      grabHandleEl.style.transform = `translate3d(${screenX.toFixed(1)}px, ${handleY.toFixed(1)}px, 0)`;
       grabHandleEl.style.pointerEvents = onScreen ? "auto" : "none";
       grabHandleEl.style.cursor = mode === "DRAGGED" ? "grabbing" : "grab";
     }
@@ -2073,8 +2592,11 @@ export function mountCharacterEngine({
         const yHeadOff =
           mode === "DIZZY_STUNNED" || mode === "AWKWARD_LANDING" ? 40 : 58;
         const clampedBubbleX = Math.max(66, Math.min(width - 66, screenX));
-        const clampedBubbleY = Math.max(46, screenY - yHeadOff);
-        bubbleEl.style.transform = `translate3d(${clampedBubbleX.toFixed(1)}px, ${clampedBubbleY.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        const bubbleY = isFixedOverlayMode
+          ? Math.max(46, screenY - yHeadOff)
+          : Math.max(curScrollY + 46, docY - yHeadOff);
+        bubbleEl.style.position = isFixedOverlayMode ? "fixed" : "absolute";
+        bubbleEl.style.transform = `translate3d(${clampedBubbleX.toFixed(1)}px, ${bubbleY.toFixed(1)}px, 0) translate(-50%, -100%)`;
         bubbleEl.style.opacity = "1";
         const renderKey = `${bubbleText}|${bubbleTone}`;
         if (renderKey !== lastBubbleRenderKey) {
@@ -2101,6 +2623,7 @@ export function mountCharacterEngine({
     rafId = requestAnimationFrame(animate);
   };
 
+  syncCanvasPlacement(window.scrollY, true);
   rafId = requestAnimationFrame(animate);
 
   return () => {
@@ -2108,12 +2631,24 @@ export function mountCharacterEngine({
     dragBridgeRef.current = null;
     cancelAnimationFrame(rafId);
     window.removeEventListener("resize", handleResize);
+    window.visualViewport?.removeEventListener("resize", handleResize);
     window.removeEventListener("riki:arena-hit", handleArenaHit);
     window.removeEventListener("pointermove", handleWindowPointerMove);
     window.removeEventListener("pointerup", handleWindowPointerUp);
     window.removeEventListener("pointercancel", handleWindowPointerUp);
     clearLean(currentEl);
     clearWallBend();
+    clearDotStep();
+    setCharacterLayer("normal");
+    container.style.position = "";
+    container.style.top = "";
+    container.style.left = "";
+    container.style.right = "";
+    container.style.bottom = "";
+    container.style.width = "";
+    container.style.height = "";
+    if (grabHandleEl) grabHandleEl.style.position = "";
+    if (bubbleEl) bubbleEl.style.position = "";
     if (slicedBannerEl) delete slicedBannerEl.dataset.sliced;
     if (brokenFooterEl) delete brokenFooterEl.dataset.broken;
     riki.shirtLogoTex.dispose();

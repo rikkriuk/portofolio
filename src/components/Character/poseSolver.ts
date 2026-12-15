@@ -20,8 +20,7 @@ export type PoseFrameInput = {
   vy: number;
   isScaredJump: boolean;
   isHardThrow: boolean;
-  dizzyPose: "REBAHAN" | "SIT_DIZZY";
-  awkwardPose: "FACE_PLOP" | "BACK_SLIP";
+  awkwardPose: "L_RIGHT" | "L_LEFT";
   squash: number;
   rocketAnchorX: number;
   rocketAnchorY: number;
@@ -53,7 +52,6 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     vy,
     isScaredJump,
     isHardThrow,
-    dizzyPose,
     awkwardPose,
     rocketAnchorX,
     rocketAnchorY,
@@ -141,37 +139,37 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     lShinX = 0.26;
     rShinX = 0.34;
     shadowVisible = false;
-  } else if (mode === "AWKWARD_LANDING") {
+  } else if (
+    mode === "AWKWARD_LANDING" ||
+    mode === "CRASH_RECOVERY" ||
+    mode === "DIZZY_STUNNED"
+  ) {
     const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
-    const upBlend = p > 0.55 ? (p - 0.55) / 0.45 : 0;
+    const recoverStart =
+      mode === "DIZZY_STUNNED" ? 0.86 : mode === "CRASH_RECOVERY" ? 0.72 : 0.64;
+    const upBlend = p > recoverStart ? (p - recoverStart) / (1 - recoverStart) : 0;
     const smoothUp = upBlend * upBlend * (3 - 2 * upBlend);
-    if (awkwardPose === "FACE_PLOP") {
-      pelvisY = 6.5 * (1 - smoothUp) + 18 * smoothUp;
-      torsoTiltX = 1.25 * (1 - smoothUp);
-      headTiltX = -0.45 * (1 - smoothUp);
-      lArmX = -1.35 * (1 - smoothUp);
-      rArmX = -1.15 * (1 - smoothUp);
-      lArmZ = 0.45 * (1 - smoothUp) + 0.08 * smoothUp;
-      rArmZ = -0.45 * (1 - smoothUp) - 0.08 * smoothUp;
-      lForearmX = -0.5 * (1 - smoothUp) - 0.15 * smoothUp;
-      rForearmX = -0.5 * (1 - smoothUp) - 0.15 * smoothUp;
-      lThighX = 0.24 * (1 - smoothUp);
-      rThighX = -0.18 * (1 - smoothUp);
-      lShinX = 0.72 * (1 - smoothUp);
-      rShinX = 0.42 * (1 - smoothUp);
-    } else {
-      pelvisY = 8.2 * (1 - smoothUp) + 18 * smoothUp;
-      torsoTiltX = -0.76 * (1 - smoothUp);
-      headTiltX = 0.34 * (1 - smoothUp);
-      lThighX = -1.12 * (1 - smoothUp);
-      rThighX = -0.62 * (1 - smoothUp);
-      lShinX = 0.35 * (1 - smoothUp);
-      rShinX = 1.05 * (1 - smoothUp);
-      lArmX = 0.72 * (1 - smoothUp);
-      rArmX = -0.85 * (1 - smoothUp);
-      lArmZ = 0.52 * (1 - smoothUp) + 0.08 * smoothUp;
-      rArmZ = -0.58 * (1 - smoothUp) - 0.08 * smoothUp;
-    }
+    const keep = 1 - smoothUp;
+    const isDizzy = mode === "DIZZY_STUNNED";
+    const woozy = isDizzy ? Math.sin(clock * 4.5) : 0;
+    // Seated L-shape fall pose (body upright, straight legs extended flat; yaw faces L or mirrored L)
+    pelvisY = 3.6 * keep + 18 * smoothUp;
+    torsoTiltX = (-0.12 + woozy * 0.07) * keep;
+    headTiltX = (isDizzy ? 0.28 + Math.cos(clock * 5) * 0.08 : 0.24) * keep;
+    headYaw =
+      ((awkwardPose === "L_RIGHT" ? -0.26 : 0.26) +
+        Math.sin(clock * (isDizzy ? 6 : 11)) * (isDizzy ? 0.34 : 0.14)) *
+      keep;
+    lThighX = -1.56 * keep;
+    rThighX = -1.5 * keep;
+    lShinX = 0.04 * keep;
+    rShinX = 0.03 * keep;
+    lArmX = 0.58 * keep;
+    rArmX = 0.66 * keep;
+    lArmZ = 0.26 * keep + 0.08 * smoothUp;
+    rArmZ = -0.26 * keep - 0.08 * smoothUp;
+    lForearmX = -0.32 * keep - 0.15 * smoothUp;
+    rForearmX = -0.32 * keep - 0.15 * smoothUp;
   } else if (mode === "WALL_SPLAT") {
     pelvisY = 18;
     scaleY = 0.84;
@@ -222,37 +220,6 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
       headYaw = Math.sin(recT * Math.PI * 2) * 0.35;
       rArmX = -2.1 * (1 - recT);
       rForearmX = -1.2 * (1 - recT);
-    }
-  } else if (mode === "DIZZY_STUNNED") {
-    const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
-    const standBlend = p > 0.88 ? (p - 0.88) / 0.12 : 0;
-    const woozy = Math.sin(clock * 4.5);
-    if (dizzyPose === "REBAHAN") {
-      pelvisY = 6.5 * (1 - standBlend) + 18 * standBlend;
-      torsoTiltX = (-1.32 + woozy * 0.06) * (1 - standBlend);
-      headTiltX = 0.28 * (1 - standBlend);
-      headYaw = woozy * 0.48 * (1 - standBlend);
-      lArmX = -1.05 * (1 - standBlend);
-      rArmX = -1.05 * (1 - standBlend);
-      lArmZ = 0.82 * (1 - standBlend) + 0.08 * standBlend;
-      rArmZ = -0.82 * (1 - standBlend) - 0.08 * standBlend;
-      lThighX = 0.16 * (1 - standBlend);
-      rThighX = 0.22 * (1 - standBlend);
-      lShinX = 0.45 * (1 - standBlend);
-      rShinX = 0.38 * (1 - standBlend);
-    } else {
-      pelvisY = 9.5 * (1 - standBlend) + 18 * standBlend;
-      torsoTiltX = (0.22 + woozy * 0.12) * (1 - standBlend);
-      headTiltX = (0.24 + Math.cos(clock * 5) * 0.1) * (1 - standBlend);
-      headYaw = Math.sin(clock * 6) * 0.42 * (1 - standBlend);
-      lArmX = -2.15 * (1 - standBlend);
-      rArmX = -2.05 * (1 - standBlend);
-      lForearmX = -1.55 * (1 - standBlend) - 0.15 * standBlend;
-      rForearmX = -1.45 * (1 - standBlend) - 0.15 * standBlend;
-      lThighX = -1.42 * (1 - standBlend);
-      rThighX = -1.36 * (1 - standBlend);
-      lShinX = 1.05 * (1 - standBlend);
-      rShinX = 0.95 * (1 - standBlend);
     }
   } else if (mode === "STUMBLE_RECOVER") {
     const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
@@ -373,7 +340,7 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     lShinX = 1.0;
     rShinX = 0.7;
     shadowVisible = false;
-  } else if (mode === "WALL_CLIMB_UP") {
+  } else if (mode === "WALL_CLIMB_UP" || mode === "MODAL_CLIMB_BEHIND") {
     const climb = Math.sin(clock * 15);
     torsoTiltX = 0.12;
     headTiltX = -0.22;
@@ -454,8 +421,10 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     shadowVisible = false;
   } else if (
     mode === "JUMP_PHYSICS" ||
+    mode === "MODAL_JUMP_BEHIND" ||
     mode === "FALL_GRAVITY" ||
-    mode === "GUTTER_HOP_OUT"
+    mode === "GUTTER_HOP_OUT" ||
+    (mode === "LOADER_HOP" && vy !== 0)
   ) {
     const isAscending = vy < 0;
     if (isScaredJump) {
@@ -493,22 +462,10 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     lShinX = 0.45;
     rShinX = 0.35;
     shadowVisible = false;
-  } else if (mode === "CRASH_RECOVERY") {
-    pelvisY = 9.5;
-    torsoTiltX = 0.2;
-    headYaw = Math.sin(clock * 14) * 0.35;
-    lThighX = -1.45;
-    rThighX = -1.35;
-    lShinX = 1.05;
-    rShinX = 0.95;
-    rArmX = -1.9;
-    rForearmX = -1.4;
-    lArmX = 0.3;
-    lArmZ = 0.45;
   } else {
     if (idleVariant === "SIT_EDGE") {
       const kick = Math.sin(clock * 4.4);
-      pelvisY = 3.2;
+      pelvisY = 0.8;
       torsoTiltX = -0.05;
       lThighX = -1.42 + kick * 0.1;
       rThighX = -1.42 - kick * 0.1;
@@ -561,6 +518,7 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
   riki.pelvis.position.y = pelvisY;
   riki.pelvis.scale.set(scaleXZ, scaleY, scaleXZ);
   riki.torsoGroup.rotation.x = torsoTiltX;
+  riki.torsoGroup.rotation.y = 0;
   riki.headGroup.rotation.x = headTiltX;
   riki.headGroup.rotation.y = headYaw;
   riki.leftUpperArm.rotation.set(lArmX, 0, lArmZ);

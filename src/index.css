@@ -367,6 +367,62 @@
     drop-shadow(3px 3px 0 rgba(14, 15, 20, 0.55));
 }
 
+/* Modal vertical viewport cap with mobile dynamic viewport support */
+.modal-scroll-panel {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+/* Interactive stepping dots on initial portfolio loader */
+[data-loader-dot] {
+  transition:
+    transform 170ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    opacity 200ms ease,
+    background-color 150ms ease;
+}
+
+[data-loader-dot][data-riki-stepped="true"] {
+  transform: translateY(7px) scaleX(1.24) scaleY(0.7);
+  background-color: #4f46e5 !important;
+}
+
+/* Circular ripple wave animation for Light <-> Dark theme transitions */
+@keyframes theme-circle-wave {
+  from {
+    clip-path: circle(0px at var(--theme-wave-x, 72vw) var(--theme-wave-y, 36px));
+  }
+  to {
+    clip-path: circle(var(--theme-wave-r, 150vmax) at var(--theme-wave-x, 72vw) var(--theme-wave-y, 36px));
+  }
+}
+
+html.theme-wave-active *,
+html.theme-wave-active *::before,
+html.theme-wave-active *::after {
+  transition-duration: 0ms !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: theme-circle-wave 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 /* Custom Brutalist Scrollbar */
 ::-webkit-scrollbar {
   width: 12px;

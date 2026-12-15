@@ -40,6 +40,7 @@ function getSnapshot(): string {
 }
 
 export function applyCmsDictionaryPatch(profile: {
+  pdfUrl?: string | null;
   hero?: { id?: Record<string, unknown>; en?: Record<string, unknown> };
   resume?: { id?: Record<string, unknown>; en?: Record<string, unknown> };
   sections?: { id?: Record<string, string>; en?: Record<string, string> };
@@ -50,6 +51,10 @@ export function applyCmsDictionaryPatch(profile: {
     const heroPatch = profile.hero?.[loc] as Record<string, unknown> | undefined;
     const resumePatch = profile.resume?.[loc] as Record<string, unknown> | undefined;
     const secPatch = profile.sections?.[loc];
+    const localePdfUrl =
+      typeof resumePatch?.pdfUrl === "string" ? resumePatch.pdfUrl.trim() : "";
+    const globalPdfUrl =
+      typeof profile.pdfUrl === "string" ? profile.pdfUrl.trim() : "";
 
     return {
       ...base,
@@ -61,6 +66,7 @@ export function applyCmsDictionaryPatch(profile: {
       resume: {
         ...base.resume,
         ...(resumePatch ?? {}),
+        pdfUrl: localePdfUrl || globalPdfUrl || base.resume.pdfUrl,
       } as TranslationDict["resume"],
       hero: {
         ...base.hero,

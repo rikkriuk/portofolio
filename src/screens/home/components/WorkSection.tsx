@@ -66,76 +66,76 @@ const WorkSection = () => {
         </p>
       </div>
 
-      <div
-        data-platform="work-card"
-        data-reveal=""
-        style={{ "--reveal-delay": "60ms" } as CSSProperties}
-        className="p-6 md:p-10 border-4 border-primary shadow-[10px_10px_0_0_#18181B] bg-white dark:bg-[#2A2E39] text-primary dark:text-[#EDEAE2]"
-      >
+      <div className="space-y-8">
         {workExperiences.map((job, index) => (
           <div
-            key={index}
-            className="grid grid-cols-1 lg:grid-cols-[32%_68%] gap-8"
+            key={`${job.companyName}-${index}`}
+            data-platform="work-card"
+            data-reveal=""
+            style={{ "--reveal-delay": `${60 + index * 70}ms` } as CSSProperties}
+            className="p-6 md:p-10 border-4 border-primary shadow-[10px_10px_0_0_#18181B] bg-white dark:bg-[#2A2E39] text-primary dark:text-[#EDEAE2]"
           >
-            <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4">
-              <div
-                data-platform="inner-badge"
-                data-inner="true"
-                className="w-16 h-16 shrink-0 bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] border-4 border-primary shadow-[5px_5px_0_0_#18181B] flex items-center justify-center font-extrabold text-lg overflow-hidden"
-              >
-                {job.logoUrl ? (
-                  <img
-                    src={job.logoUrl}
-                    alt={job.companyName}
-                    className="w-full h-full object-contain bg-white dark:bg-[#252832] p-1"
-                  />
-                ) : (
-                  job.shortCode
-                )}
+            <div className="grid grid-cols-1 lg:grid-cols-[32%_68%] gap-8">
+              <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4">
+                <div
+                  data-platform="inner-badge"
+                  data-inner="true"
+                  className="w-16 h-16 shrink-0 bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] border-4 border-primary shadow-[5px_5px_0_0_#18181B] flex items-center justify-center font-extrabold text-lg overflow-hidden"
+                >
+                  {job.logoUrl ? (
+                    <img
+                      src={job.logoUrl}
+                      alt={job.companyName}
+                      className="w-full h-full object-contain bg-white dark:bg-[#252832] p-1"
+                    />
+                  ) : (
+                    job.shortCode
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-extrabold text-xl md:text-2xl leading-tight">
+                    {job.companyName}
+                  </h3>
+                  <p className="font-mono-brutal text-secondary-dark dark:text-[#A5B4FC] text-xs md:text-sm font-bold">
+                    {job.companyAddress}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="font-extrabold text-xl md:text-2xl leading-tight">
-                  {job.companyName}
-                </h3>
-                <p className="font-mono-brutal text-secondary-dark dark:text-[#A5B4FC] text-xs md:text-sm font-bold">
-                  {job.companyAddress}
-                </p>
-              </div>
-            </div>
 
-            <div className="space-y-8">
-              {job.roles.map((role, roleIdx) => {
-                const { label, badgeColor } = _renderDetailPosition(
-                  role.startAt,
-                  role.endAt,
-                  role.position,
-                  role.isOngoing
-                );
-                return (
-                  <div
-                    key={roleIdx}
-                    data-reveal=""
-                    style={{ "--reveal-delay": `${(roleIdx + 1) * 75}ms` } as CSSProperties}
-                    className="relative border-l-4 border-primary dark:border-[#4A5066] pl-6 space-y-3"
-                  >
-                    <span className="absolute -left-[10px] top-1.5 w-4 h-4 bg-secondary border-2 border-primary" />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4
-                        data-platform="inner-text"
-                        data-inner="true"
-                        data-text-contour="true"
-                        className="text-primary dark:text-[#EDEAE2] font-extrabold text-lg md:text-xl w-fit"
-                      >
-                        {role.name}
-                      </h4>
-                      <Badge label={label} color={badgeColor} size={11} />
+              <div className="space-y-8">
+                {job.roles.map((role, roleIdx) => {
+                  const { label, badgeColor } = _renderDetailPosition(
+                    role.startAt,
+                    role.endAt,
+                    role.position,
+                    role.isOngoing
+                  );
+                  return (
+                    <div
+                      key={roleIdx}
+                      data-reveal=""
+                      style={{ "--reveal-delay": `${(roleIdx + 1) * 75}ms` } as CSSProperties}
+                      className="relative border-l-4 border-primary dark:border-[#4A5066] pl-6 space-y-3"
+                    >
+                      <span className="absolute -left-[10px] top-1.5 w-4 h-4 bg-secondary border-2 border-primary" />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4
+                          data-platform="inner-text"
+                          data-inner="true"
+                          data-text-contour="true"
+                          className="text-primary dark:text-[#EDEAE2] font-extrabold text-lg md:text-xl w-fit"
+                        >
+                          {role.name}
+                        </h4>
+                        <Badge label={label} color={badgeColor} size={11} />
+                      </div>
+                      <p className="text-primary/85 dark:text-[#EDEAE2]/85 text-sm md:text-base leading-relaxed">
+                        {role.description}
+                      </p>
                     </div>
-                    <p className="text-primary/85 dark:text-[#EDEAE2]/85 text-sm md:text-base leading-relaxed">
-                      {role.description}
-                    </p>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         ))}

@@ -97,7 +97,7 @@ const AppNavbar = ({
                 </span>
               }
               className="p-2! bg-[#E9D8FD]! text-[#18181B]! dark:bg-[#2E2A40]! dark:text-[#FDE68A]!"
-              onClick={toggleTheme}
+              onClick={(e) => toggleTheme(e)}
             />
             <AppButton
               label={
@@ -139,7 +139,7 @@ const AppNavbar = ({
                 </span>
               }
               className="px-2.5! py-2! bg-[#E9D8FD]! text-[#18181B]! dark:bg-[#2E2A40]! dark:text-[#FDE68A]!"
-              onClick={toggleTheme}
+              onClick={(e) => toggleTheme(e)}
             />
 
             <AppButton

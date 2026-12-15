@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Award, ExternalLink, ShieldCheck, X } from "lucide-react";
 import AppButton from "../../../components/AppButton";
 import Badge from "../../../components/Badge";
+import ModalShell from "../../../components/ModalShell";
 import { useLang } from "../../../lang";
 import { useRevealScope } from "../../../hooks/useRevealScope";
 import { usePortfolioContent } from "../../../content/PortfolioContentContext";
@@ -118,16 +119,11 @@ const InsightSection = () => {
 
       {/* Certificate Preview & Verification Modal */}
       {selectedCert && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-primary/80 flex items-center justify-center p-4"
-          onClick={() => setSelectedCert(null)}
+        <ModalShell
+          onClose={() => setSelectedCert(null)}
+          maxWidthClass="max-w-3xl"
+          shadowClass="shadow-[12px_12px_0_0_#FFE066]"
         >
-          <div
-            className="bg-[#FAF7F2] dark:bg-[#252832] text-primary dark:text-[#EDEAE2] border-4 border-primary shadow-[12px_12px_0_0_#FFE066] max-w-3xl w-full p-6 md:p-8 space-y-5 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
             <div className="flex items-start justify-between gap-4 border-b-4 border-primary dark:border-[#3F4556] pb-4">
               <div className="space-y-2">
                 <Badge
@@ -223,8 +219,7 @@ const InsightSection = () => {
                 rel="noreferrer"
               />
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </section>
   );

@@ -52,7 +52,7 @@ const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
               <AppButton
                 key={opt.id}
                 label={opt.label}
-                onClick={() => setTheme(opt.id)}
+                onClick={(e) => setTheme(opt.id, e)}
                 className={`py-1! px-2.5! text-[11px]! ${
                   active
                     ? "bg-[#E9D8FD]! text-[#18181B]! dark:bg-[#3A3052]! dark:text-[#FDE68A]!"

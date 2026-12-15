@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { ArrowUpRight, Code2, ExternalLink, X } from "lucide-react";
 import AppButton from "../../../components/AppButton";
 import Badge from "../../../components/Badge";
+import ModalShell from "../../../components/ModalShell";
 import { useLang } from "../../../lang";
 import { useTheme } from "../../../theme";
 import { useRevealScope } from "../../../hooks/useRevealScope";
@@ -252,16 +253,11 @@ const ProjectSection = () => {
 
       {/* Case Study Brutalist Modal */}
       {selectedProject && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-primary/80 flex items-center justify-center p-4"
-          onClick={() => setSelectedProjectId(null)}
+        <ModalShell
+          onClose={() => setSelectedProjectId(null)}
+          maxWidthClass="max-w-xl"
+          shadowClass="shadow-[12px_12px_0_0_#FFE066]"
         >
-          <div
-            className="bg-[#FAF7F2] dark:bg-[#252832] text-primary dark:text-[#EDEAE2] border-4 border-primary shadow-[12px_12px_0_0_#FFE066] max-w-xl w-full p-6 md:p-8 space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-2">
                 <Badge
@@ -332,8 +328,7 @@ const ProjectSection = () => {
                 )}
               </div>
             )}
-          </div>
-        </div>
+        </ModalShell>
       )}
     </section>
   );
