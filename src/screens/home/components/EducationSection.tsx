@@ -33,12 +33,15 @@ const EducationSection = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedRef]);
 
+  const _isOngoing = (endAt: number, isOngoingFlag?: boolean) =>
+    typeof isOngoingFlag === "boolean"
+      ? isOngoingFlag
+      : isYearDateNotPassed(endAt);
+
   const _renderStatus = (startAt: number, endAt: number, isOngoingFlag?: boolean) =>
-    isOngoingFlag === false
-      ? `${startAt} – ${endAt}`
-      : isYearDateNotPassed(endAt)
-        ? `${startAt} – ${lang("education.present")}`
-        : `${startAt} – ${endAt}`;
+    _isOngoing(endAt, isOngoingFlag)
+      ? lang("education.present")
+      : `${startAt} – ${endAt}`;
 
   const educations = (cms?.educations ?? []).map((e) => ({
     name: e.name,
@@ -72,10 +75,7 @@ const EducationSection = () => {
     if (selectedRef.kind === "edu") {
       const edu = educations[selectedRef.index];
       if (!edu) return null;
-      const isCurrent =
-        typeof edu.isOngoing === "boolean"
-          ? edu.isOngoing && isYearDateNotPassed(edu.endAt)
-          : isYearDateNotPassed(edu.endAt);
+      const isCurrent = _isOngoing(edu.endAt, edu.isOngoing);
       return {
         kind: lang("education.kindEducation"),
         title: edu.name,
@@ -106,7 +106,7 @@ const EducationSection = () => {
   })();
 
   return (
-    <section ref={scopeRef} className="grid grid-cols-1 lg:grid-cols-2 gap-14">
+    <section ref={scopeRef} className="grid grid-cols-1 min-[920px]:grid-cols-2 gap-12 lg:gap-14">
       <div>
         <div
           data-reveal=""
@@ -127,8 +127,12 @@ const EducationSection = () => {
 
         <div className="border-l-4 border-primary dark:border-[#4A5066] pl-6 space-y-6">
           {educations.map((education, index) => {
-            const isCurrent = isYearDateNotPassed(education.endAt);
-            const periodLabel = _renderStatus(education.startAt, education.endAt);
+            const isCurrent = _isOngoing(education.endAt, education.isOngoing);
+            const periodLabel = _renderStatus(
+              education.startAt,
+              education.endAt,
+              education.isOngoing,
+            );
             const badgeColor = isCurrent
               ? "bg-[#B2F2BB] dark:bg-[#21352A] text-[#18181B] dark:text-[#86EFAC]"
               : "bg-[#E6E2DF] dark:bg-[#323745] text-[#18181B] dark:text-[#EDEAE2]";

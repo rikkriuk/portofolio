@@ -10,6 +10,7 @@ type AppButtonProps = {
   link?: string;
   target?: string;
   rel?: string;
+  download?: string | boolean;
 };
 
 const AppButton = (props: AppButtonProps) => {
@@ -23,6 +24,7 @@ const AppButton = (props: AppButtonProps) => {
     link,
     target,
     rel,
+    download,
   } = props;
 
   let buttonClassName =
@@ -57,6 +59,7 @@ const AppButton = (props: AppButtonProps) => {
         href={link}
         target={target}
         rel={rel}
+        download={download}
         onClick={onClick}
         className={buttonClassName}
       >

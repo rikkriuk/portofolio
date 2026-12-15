@@ -122,10 +122,10 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
   }, [rotatingRoles.length]);
 
   return (
-    <div id="top" className="min-h-[calc(100svh-78px)] flex flex-col justify-between gap-8 pt-6 sm:pt-10 lg:pt-12 pb-1">
-      <section className="relative flex-1 flex justify-center lg:justify-between items-center gap-10 lg:gap-14 flex-col-reverse lg:flex-row py-2 lg:py-6">
-        <div className="space-y-8 flex-1 lg:flex-[1.35] w-full">
-          <div className="hidden lg:flex flex-wrap items-center justify-start gap-3">
+    <div id="top" className="min-h-[min(calc(100svh-78px),760px)] flex flex-col justify-between gap-8 pt-6 sm:pt-10 min-[920px]:pt-8 lg:pt-12 pb-1">
+      <section className="relative flex-1 flex justify-center min-[920px]:justify-between items-center gap-8 min-[920px]:gap-10 lg:gap-14 flex-col-reverse min-[920px]:flex-row py-2 min-[920px]:py-6">
+        <div className="space-y-6 min-[920px]:space-y-7 flex-1 min-[920px]:flex-[1.28] lg:flex-[1.35] w-full">
+          <div className="hidden min-[920px]:flex flex-wrap items-center justify-start gap-3">
             <Badge
               label={lang("hero.helloBadge")}
               type="secondary"
@@ -139,8 +139,8 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
             />
           </div>
 
-          <div className="space-y-4 text-center md:text-start">
-            <h1 className="text-primary dark:text-[#EDEAE2] text-3xl sm:text-5xl lg:text-[42px] xl:text-[46px] 2xl:text-[52px] font-extrabold leading-[1.15] tracking-tight">
+          <div className="space-y-4 text-center min-[920px]:text-start">
+            <h1 className="text-primary dark:text-[#EDEAE2] text-3xl sm:text-5xl min-[920px]:text-[40px] lg:text-[42px] xl:text-[46px] 2xl:text-[52px] font-extrabold leading-[1.15] tracking-tight">
               <span className="block mb-3">
                 {lang("hero.greetingPrefix")}{" "}
                 <span
@@ -159,7 +159,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
               >
                 <span
                   key={rotatingRoles[roleIndex]}
-                  className="animate-brutal-rotate inline-block lg:whitespace-nowrap px-4 py-1.5 bg-secondary text-white border-4 border-primary shadow-[7px_7px_0_0_#18181B]"
+                  className="animate-brutal-rotate inline-block min-[920px]:whitespace-nowrap px-4 py-1.5 bg-secondary text-white border-4 border-primary shadow-[7px_7px_0_0_#18181B]"
                 >
                   {rotatingRoles[roleIndex]}
                 </span>
@@ -171,7 +171,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
             data-platform="hero-bio"
             data-platform-align="right-edge"
             data-text-contour="true"
-            className="text-lg md:text-xl font-medium text-primary/90 dark:text-[#EDEAE2]/88 text-center md:text-start max-w-2xl leading-relaxed"
+            className="text-lg md:text-xl font-medium text-primary/90 dark:text-[#EDEAE2]/88 text-center min-[920px]:text-start max-w-2xl mx-auto min-[920px]:mx-0 leading-relaxed"
           >
             {lang("hero.bioStart")}{" "}
             <span className="inline-block font-bold bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] px-2 py-0.5 border-2 border-primary whitespace-nowrap">
@@ -184,7 +184,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
             {lang("hero.bioEnd")}
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-5 pt-2">
+          <div className="flex flex-col sm:flex-row justify-center min-[920px]:justify-start gap-4 sm:gap-5 pt-2">
             <AppButton
               label={
                 <span className="flex items-center gap-2 text-lg md:text-xl">
@@ -212,8 +212,8 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
         </div>
 
         {/* Hero Visual Frame with Curved Fanned Code Cards */}
-        <div className="flex-1 lg:flex-[0.95] flex items-center justify-center lg:justify-end w-full py-1">
-          <div className="hero-card-fan relative w-full max-w-[356px] sm:max-w-[468px] xl:max-w-[530px] h-[264px] sm:h-[346px] xl:h-[398px] flex items-center justify-center select-none">
+        <div className="flex-1 min-[920px]:flex-[0.95] flex items-center justify-center min-[920px]:justify-end w-full py-1">
+          <div className="hero-card-fan relative w-full max-w-[356px] sm:max-w-[430px] min-[920px]:max-w-[390px] lg:max-w-[468px] xl:max-w-[530px] h-[264px] sm:h-[328px] min-[920px]:h-[336px] xl:h-[398px] flex items-center justify-center select-none">
             {/* 4 Flanking Code Cards Arched Left & Right */}
             {FAN_SIDE_CARDS.map((card) => {
               const fanVars = {
@@ -320,7 +320,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
         data-platform="hero-marquee"
         data-platform-align="right-edge"
         data-sliceable="true"
-        className="-mx-4 lg:-mx-24 xl:-mx-40 relative overflow-visible"
+        className="-mx-4 min-[920px]:-mx-10 lg:-mx-24 xl:-mx-40 relative overflow-visible"
       >
         {/* Cut Void & Slash Energy Beam visible when sliced */}
         <div className="slice-gap-indicator pointer-events-none absolute inset-0 flex items-center justify-center z-0">

@@ -3,6 +3,8 @@ import type { enCommon } from "../en/common";
 
 export const idCommon: DeepWidenStrings<typeof enCommon> = {
   title: "Riki Ridwan — Portofolio Fullstack Developer",
+  metaDescription:
+    "Portofolio interaktif Riki Ridwan (RIKKRIUK.DEV) — Fullstack Software Developer dengan ~2 tahun pengalaman membangun 10+ aplikasi web & shared library menggunakan React, Remix SSR, Next.js, NestJS, TypeScript, Tailwind CSS, dan PostgreSQL.",
   nav: {
     stack: "TECH STACK",
     projects: "PROYEK",

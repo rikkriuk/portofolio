@@ -265,7 +265,7 @@ export function getEdgeJumpPoint(
 }
 
 export function getSideGutterX(viewportWidth: number, preferX: number): number {
-  const gutterOffset = viewportWidth >= 1024 ? 26 : 18;
+  const gutterOffset = viewportWidth >= 920 ? 40 : 32;
   return preferX >= viewportWidth / 2
     ? viewportWidth - gutterOffset
     : gutterOffset;
@@ -330,15 +330,24 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     return cached.samples;
   };
 
+  const resolveMeasureTarget = (el: HTMLElement): HTMLElement => {
+    if (el.dataset.platform === "hero-role") {
+      const innerBadge = el.querySelector<HTMLElement>(".animate-brutal-rotate");
+      if (innerBadge) return innerBadge;
+    }
+    return el;
+  };
+
   const getTiltedOrWavySurfaceAtX = (
     el: HTMLElement,
     x: number
   ): { y: number; angleRad: number } => {
-    const { r, w0, h0, theta, cx, cy } = getRotatedRectGeometry(el);
+    const targetEl = resolveMeasureTarget(el);
+    const { r, w0, h0, theta, cx, cy } = getRotatedRectGeometry(targetEl);
     const angleRad = theta;
 
     if (el.dataset.textContour === "true") {
-      const samples = getContourSamples(el);
+      const samples = getContourSamples(targetEl);
       const xRel = x - r.left;
       const y0 = interpolateTextContourY(samples, xRel);
       const yL = interpolateTextContourY(samples, xRel - 6);
@@ -376,14 +385,15 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     fromX: number
   ): { x: number; y: number; lean: "left" | "right" | "center" } => {
     const { width } = getViewport();
-    const r = el.getBoundingClientRect();
+    const targetEl = resolveMeasureTarget(el);
+    const r = targetEl.getBoundingClientRect();
     const align = el.dataset.platformAlign;
     const pad = Math.min(el.dataset.inner === "true" ? 12 : 28, r.width * 0.16);
     let minElX = r.left + pad;
     let maxElX = Math.max(minElX, r.right - pad);
 
     if (el.dataset.textContour === "true") {
-      const samples = getContourSamples(el);
+      const samples = getContourSamples(targetEl);
       if (samples.length > 0) {
         const charMin = r.left + samples[0].x + 2;
         const charMax = r.left + samples[samples.length - 1].x - 2;
@@ -415,10 +425,14 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
   };
 
   const queryPlatforms = (): HTMLElement[] => {
+    const { width: vpW } = getViewport();
     return Array.from(document.querySelectorAll<HTMLElement>("[data-platform]")).filter(
       (el) => {
         const r = el.getBoundingClientRect();
-        return r.width > 24 && r.height > 12;
+        if (r.width <= 24 || r.height <= 12) return false;
+        if (r.right <= 8 || r.left >= vpW - 8) return false;
+        const st = getComputedStyle(el);
+        return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
       }
     );
   };

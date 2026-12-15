@@ -141,7 +141,7 @@ const ContantSection = () => {
       id="contact"
       data-platform="contact-box"
       data-platform-align="right-edge"
-      className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-12 p-6 md:p-14 lg:p-20 bg-primary dark:bg-[#181A21] border-4 border-primary dark:border-[#3F4556] shadow-[12px_12px_0_0_#4F46E5] md:-rotate-1"
+      className="scroll-mt-24 grid grid-cols-1 min-[920px]:grid-cols-2 gap-10 lg:gap-12 p-6 md:p-10 min-[920px]:p-12 lg:p-20 bg-primary dark:bg-[#181A21] border-4 border-primary dark:border-[#3F4556] shadow-[12px_12px_0_0_#4F46E5] md:-rotate-1"
     >
       <div
         data-reveal=""
@@ -155,7 +155,7 @@ const ContantSection = () => {
           >
             {lang("contact.eyebrow")}
           </span>
-          <h2 className="text-5xl lg:text-[74px] font-extrabold text-[#FAF7F2] leading-[0.95] tracking-tight flex flex-col items-start">
+          <h2 className="text-5xl min-[920px]:text-[56px] lg:text-[74px] font-extrabold text-[#FAF7F2] leading-[0.95] tracking-tight flex flex-col items-start">
             <span
               data-platform="inner-text"
               data-inner="true"
@@ -221,7 +221,7 @@ const ContantSection = () => {
         data-inner="true"
         data-reveal=""
         style={{ "--reveal-delay": "80ms" } as CSSProperties}
-        className="bg-[#FAF7F2] dark:bg-[#2A2E39] text-primary dark:text-[#EDEAE2] border-4 border-primary p-6 space-y-4 shadow-[8px_8px_0_0_#FFE066] rotate-1 lg:rotate-0"
+        className="bg-[#FAF7F2] dark:bg-[#2A2E39] text-primary dark:text-[#EDEAE2] border-4 border-primary p-6 space-y-4 shadow-[8px_8px_0_0_#FFE066] rotate-1 min-[920px]:rotate-0"
       >
         <AppInput
           label={lang("contact.nameLabel")}

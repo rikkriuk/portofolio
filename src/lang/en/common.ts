@@ -1,5 +1,7 @@
 export const enCommon = {
   title: "Riki Ridwan — Fullstack Software Developer",
+  metaDescription:
+    "Interactive portfolio of Riki Ridwan (RIKKRIUK.DEV) — Fullstack Software Developer with ~2 years of experience shipping 10+ web apps and shared libraries using React, Remix SSR, NestJS, TypeScript, Tailwind CSS, and PostgreSQL.",
   nav: {
     stack: "STACK",
     projects: "PROJECTS",

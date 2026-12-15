@@ -479,7 +479,7 @@ const StackSection = () => {
       </div>
 
       {/* Side-by-Side: Throwable Floating Tech Arena (Left) + Soft Skills & Languages (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-12 lg:gap-14 items-start">
+      <div className="grid grid-cols-1 min-[920px]:grid-cols-[1.35fr_1fr] gap-10 lg:gap-14 items-start">
         <div
           data-reveal=""
           style={{ "--reveal-delay": "60ms" } as CSSProperties}

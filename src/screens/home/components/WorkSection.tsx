@@ -75,8 +75,8 @@ const WorkSection = () => {
             style={{ "--reveal-delay": `${60 + index * 70}ms` } as CSSProperties}
             className="p-6 md:p-10 border-4 border-primary shadow-[10px_10px_0_0_#18181B] bg-white dark:bg-[#2A2E39] text-primary dark:text-[#EDEAE2]"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-[32%_68%] gap-8">
-              <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4">
+            <div className="grid grid-cols-1 min-[920px]:grid-cols-[34%_66%] gap-8">
+              <div className="flex flex-row min-[920px]:flex-col items-center min-[920px]:items-start gap-4">
                 <div
                   data-platform="inner-badge"
                   data-inner="true"

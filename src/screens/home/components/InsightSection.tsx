@@ -71,7 +71,7 @@ const InsightSection = () => {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 min-[920px]:grid-cols-3 gap-5">
         {certificates.map((cert, index) => {
           const surfaceClass = CERT_CARD_SURFACE_MAP[cert.bg] ?? "bg-white dark:bg-[#2A2E39]";
           return (

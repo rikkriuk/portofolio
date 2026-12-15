@@ -1187,9 +1187,17 @@ export function mountCharacterEngine({
       willLedgeGrab = false;
       isScaredJump = false;
       idleLineYOffset = 0;
-      const heroTarget =
-        document.querySelector<HTMLElement>('[data-platform="hero-iam"]') ??
-        surface.findBestVisiblePlatformNearX(docX);
+      const heroIam = document.querySelector<HTMLElement>('[data-platform="hero-iam"]');
+      const heroIamRect = heroIam?.getBoundingClientRect();
+      const isHeroIamVisible = Boolean(
+        heroIam &&
+          heroIamRect &&
+          heroIamRect.top >= 40 &&
+          heroIamRect.bottom <= height - 20
+      );
+      const heroTarget = isHeroIamVisible
+        ? heroIam
+        : surface.findBestVisiblePlatformNearX(docX);
       if (heroTarget && heroTarget.isConnected) {
         const pt = surface.getClosestLandingPoint(heroTarget, docX);
         queuedEl = heroTarget;
@@ -1201,7 +1209,12 @@ export function mountCharacterEngine({
       } else {
         keepLoaderLayerDuringExitJump = false;
         setCharacterLayer("normal");
-        mode = "IDLE";
+        queuedEl = surface.findFooterElement();
+        willLedgeGrab = false;
+        vx = 0;
+        vy = 60;
+        dropStartDocY = docY;
+        mode = "FALL_GRAVITY";
       }
     } else if (!foundLoaderEl && (loaderActive || keepLoaderLayerDuringExitJump)) {
       loaderActive = false;
@@ -1452,7 +1465,16 @@ export function mountCharacterEngine({
             docX = Math.max(r.left + 12, Math.min(r.right - 12, docX));
             hitY = surface.getTiltedOrWavySurfaceAtX(hitEl, docX).y;
           } else {
-            hitY = docFloorY;
+            const fallbackEl =
+              surface.findBestVisiblePlatformNearX(docX) ?? surface.findFooterElement();
+            if (fallbackEl && fallbackEl.isConnected) {
+              const pt = surface.getClosestLandingPoint(fallbackEl, docX);
+              docX = pt.x;
+              docY = pt.y;
+              hitEl = fallbackEl;
+            } else {
+              hitY = docFloorY;
+            }
           }
         }
 
@@ -1711,25 +1733,31 @@ export function mountCharacterEngine({
         }
       }
     } else if (mode === "ROCKET_TETHER_ASCENT") {
-      rocketAnchorX += (gutterTargetX - rocketAnchorX) * Math.min(1, dt * 10);
-      rocketAnchorY -= ROCKET_ASCENT_SPEED * dt;
+      const safeAnchorMin = Math.min(width - 28, 30);
+      const safeAnchorMax = Math.max(safeAnchorMin, width - 30);
+      const clampedGutterX = Math.max(safeAnchorMin, Math.min(safeAnchorMax, gutterTargetX));
+      rocketAnchorX += (clampedGutterX - rocketAnchorX) * Math.min(1, dt * 10);
 
-      ropeSwingAngle = Math.sin(clock * 5.6) * 0.42;
+      const distBelowViewport = Math.max(0, docY - (curScrollY + height * 0.72));
+      const adaptiveAscentSpeed = Math.max(ROCKET_ASCENT_SPEED, distBelowViewport * 3.8);
+      rocketAnchorY -= adaptiveAscentSpeed * dt;
+
+      ropeSwingAngle = Math.sin(clock * 5.6) * 0.32;
       const handX = rocketAnchorX + Math.sin(ropeSwingAngle) * ROPE_LENGTH;
       const handY = rocketAnchorY + Math.cos(ropeSwingAngle) * ROPE_LENGTH;
-      docX = handX;
+      docX = Math.max(28, Math.min(width - 28, handX));
       docY = handY + 50;
       surfaceTiltZ = -ropeSwingAngle * 0.72;
-      targetYaw = handX >= rocketAnchorX ? 0.35 : -0.35;
+      targetYaw = docX >= rocketAnchorX ? 0.35 : -0.35;
 
       const targetTop = surface.findBestVisiblePlatformNearX(gutterTargetX);
       if (targetTop) {
-        const pt = surface.getClosestLandingPoint(targetTop, gutterTargetX);
+        const pt = surface.getClosestLandingPoint(targetTop, docX);
         if (docY <= pt.y - 24) {
           queuedEl = targetTop;
           queuedPoint = pt;
           stateTimer = 0;
-          stateDuration = 0.42;
+          stateDuration = 0.38;
           mode = "ROCKET_SWING_LAUNCH";
         }
       }
@@ -1741,12 +1769,12 @@ export function mountCharacterEngine({
       const dirToCard = Math.sign((queuedPoint.x || width / 2) - rocketAnchorX) || -1;
       ropeSwingAngle =
         p < 0.45
-          ? -dirToCard * 0.48 * Math.sin((p / 0.45) * (Math.PI / 2))
-          : -dirToCard * 0.48 + dirToCard * 1.02 * ((p - 0.45) / 0.55);
+          ? -dirToCard * 0.42 * Math.sin((p / 0.45) * (Math.PI / 2))
+          : -dirToCard * 0.42 + dirToCard * 0.92 * ((p - 0.45) / 0.55);
 
       const handX = rocketAnchorX + Math.sin(ropeSwingAngle) * ROPE_LENGTH;
       const handY = rocketAnchorY + Math.cos(ropeSwingAngle) * ROPE_LENGTH;
-      docX = handX;
+      docX = Math.max(28, Math.min(width - 28, handX));
       docY = handY + 50;
       surfaceTiltZ = -ropeSwingAngle * 0.75;
       targetYaw = dirToCard > 0 ? 0.65 : -0.65;
@@ -1762,11 +1790,13 @@ export function mountCharacterEngine({
             ? surface.getClosestLandingPoint(queuedEl, docX)
             : queuedPoint;
         queuedPoint = destPt;
-        const dx = Math.max(-240, Math.min(240, destPt.x - docX));
-        const flightT = 0.52;
+        const maxSwingSpan = Math.max(260, width * 0.72);
+        const dx = Math.max(-maxSwingSpan, Math.min(maxSwingSpan, destPt.x - docX));
+        const dist = Math.hypot(dx, destPt.y - docY);
+        const flightT = Math.max(0.45, Math.min(0.75, dist / 680 + 0.25));
         vx = dx / flightT;
         vy = Math.min(
-          -260,
+          -180,
           (destPt.y - docY - 0.5 * GRAVITY * flightT * flightT) / flightT
         );
         jumpDuration = flightT;
@@ -1904,7 +1934,17 @@ export function mountCharacterEngine({
           const pt = surface.getClosestLandingPoint(queuedEl, docX);
           launchProjectileJump(pt.x, pt.y, true);
         } else {
-          mode = "IDLE";
+          const fallbackTarget = surface.findBestVisiblePlatformNearX(docX);
+          if (fallbackTarget) {
+            const pt = surface.getClosestLandingPoint(fallbackTarget, docX);
+            queuedEl = fallbackTarget;
+            queuedPoint = pt;
+            launchProjectileJump(pt.x, pt.y, true);
+          } else {
+            vy = 40;
+            vx = 0;
+            mode = "FALL_GRAVITY";
+          }
         }
       }
     } else if (mode === "WALL_SLIDE_DOWN") {
@@ -2003,40 +2043,81 @@ export function mountCharacterEngine({
       }
     } else if (mode === "FALL_GRAVITY") {
       surfaceTiltZ *= 0.85;
+      const prevY = docY;
       const prevVy = vy;
       vy = Math.min(MAX_FALL_SPEED, vy + GRAVITY * dt);
-      docX += vx * dt;
+      docX = clampXToViewport(docX + vx * dt, width);
       docY += vy * dt;
       maybeSpeakLongFallBubble(130, 320, 0.55);
 
-      const targetY =
-        queuedEl && queuedEl.isConnected
-          ? surface.getTiltedOrWavySurfaceAtX(queuedEl, docX).y
-          : queuedPoint.y;
-
-      if (willLedgeGrab) {
-        const grabY = targetY + 48;
-        if (vy > 0 && docY >= grabY) {
-          docY = grabY;
-          ledgeTopY = targetY;
-          if (prevVy >= 600 && queuedEl && queuedEl.dataset.breakable !== "true") {
-            applyLean(queuedEl, queuedPoint.lean);
-            slippedFromEl = queuedEl;
-            mode = "SLIP_LEDGE_GRAB";
-            stateTimer = 0;
-            stateDuration = 0.36;
+      if (!queuedEl || !queuedEl.isConnected) {
+        willLedgeGrab = false;
+        const dropHit =
+          vy > 0
+            ? surface.findDropSurfaceCrossing(
+                docX,
+                prevY,
+                docY,
+                [container, grabHandleEl],
+                activeModalEl
+              )
+            : null;
+        if (dropHit && dropHit.el.isConnected) {
+          docY = dropHit.surfaceY;
+          landOnElement(dropHit.el, prevVy);
+        } else {
+          const fallbackTarget =
+            surface.findFirstPlatformBelowForGrab(docY, docX) ??
+            surface.findBestVisiblePlatformNearX(docX) ??
+            surface.findFooterElement();
+          if (fallbackTarget && fallbackTarget.isConnected) {
+            queuedEl = fallbackTarget;
+            queuedPoint = surface.getClosestLandingPoint(fallbackTarget, docX);
+            const dropSpan = Math.max(40, queuedPoint.y - docY);
+            const estTime = Math.sqrt((2 * dropSpan) / GRAVITY);
+            vx = Math.max(
+              -MAX_AIR_STEER_SPEED,
+              Math.min(MAX_AIR_STEER_SPEED, (queuedPoint.x - docX) / Math.max(0.25, estTime))
+            );
           } else {
-            mode = "LEDGE_GRAB";
-            stateTimer = 0;
-            stateDuration = 0.28;
+            const docFloorY = Math.max(
+              curScrollY + height,
+              document.documentElement.scrollHeight - 24
+            );
+            if (docY >= docFloorY) {
+              docY = docFloorY;
+              vy = 0;
+              vx = 0;
+            }
           }
-          targetYaw = Math.PI * 0.92;
-          vx = 0;
-          vy = 0;
         }
-      } else if (docY >= targetY) {
-        docY = targetY;
-        landOnElement(queuedEl, prevVy);
+      } else {
+        const targetY = surface.getTiltedOrWavySurfaceAtX(queuedEl, docX).y;
+
+        if (willLedgeGrab) {
+          const grabY = targetY + 48;
+          if (vy > 0 && docY >= grabY) {
+            docY = grabY;
+            ledgeTopY = targetY;
+            if (prevVy >= 600 && queuedEl && queuedEl.dataset.breakable !== "true") {
+              applyLean(queuedEl, queuedPoint.lean);
+              slippedFromEl = queuedEl;
+              mode = "SLIP_LEDGE_GRAB";
+              stateTimer = 0;
+              stateDuration = 0.36;
+            } else {
+              mode = "LEDGE_GRAB";
+              stateTimer = 0;
+              stateDuration = 0.28;
+            }
+            targetYaw = Math.PI * 0.92;
+            vx = 0;
+            vy = 0;
+          }
+        } else if (vy > 0 && docY >= targetY) {
+          docY = targetY;
+          landOnElement(queuedEl, prevVy);
+        }
       }
     } else if (mode === "SLIP_LEDGE_GRAB") {
       if (queuedEl && queuedEl.isConnected) {
@@ -2118,7 +2199,14 @@ export function mountCharacterEngine({
             launchProjectileJump(aimX, pt.y, false);
           }
         } else {
-          mode = "IDLE";
+          const fallbackTarget = surface.findBestVisiblePlatformNearX(docX);
+          if (fallbackTarget) {
+            beginSequenceTo(fallbackTarget);
+          } else {
+            vy = 40;
+            vx = 0;
+            mode = "FALL_GRAVITY";
+          }
         }
       }
     } else if (mode === "JUMP_PHYSICS") {
@@ -2191,9 +2279,18 @@ export function mountCharacterEngine({
             vx = 0;
             vy = 0;
           }
-        } else if (jumpElapsed >= jumpDuration || (vy > 0 && docY >= targetY)) {
+        } else if (vy > 0 && docY >= targetY) {
           docY = targetY;
           landOnElement(queuedEl, prevVy);
+        } else if (jumpElapsed >= jumpDuration) {
+          if (queuedEl && queuedEl.isConnected && docY >= targetY - 24) {
+            docY = targetY;
+            landOnElement(queuedEl, prevVy);
+          } else {
+            willLedgeGrab = false;
+            dropStartDocY = docY;
+            mode = "FALL_GRAVITY";
+          }
         }
       }
     } else if (mode === "LOADER_HOP") {
@@ -2387,7 +2484,11 @@ export function mountCharacterEngine({
       }
 
       if (currentEl && currentEl.isConnected) {
-        const r = currentEl.getBoundingClientRect();
+        const measureEl =
+          currentEl.dataset.platform === "hero-role"
+            ? currentEl.querySelector<HTMLElement>(".animate-brutal-rotate") ?? currentEl
+            : currentEl;
+        const r = measureEl.getBoundingClientRect();
         let minOffset = isModalRest ? 28 : currentEl.dataset.platform === "hero-iam" ? 6 : 10;
         let maxOffset = isModalRest
           ? Math.max(minOffset, r.width - 96)
@@ -2463,7 +2564,11 @@ export function mountCharacterEngine({
       } else if (activeModalEl && activeModalEl.isConnected) {
         startModalClimb(activeModalEl);
       } else {
-        const best = surface.findBestVisiblePlatformNearX(docX);
+        const best =
+          surface.findBestVisiblePlatformNearX(docX) ??
+          surface.findNextReachablePlatform("down", null, docX, docY) ??
+          surface.findNextReachablePlatform("up", null, docX, docY) ??
+          surface.findFooterElement();
         if (best) {
           const pt = surface.getClosestLandingPoint(best, docX);
           if (Math.abs(pt.y - docY) > 380) {

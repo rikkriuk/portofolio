@@ -1,0 +1,24 @@
+{
+  "name": "Riki Ridwan — Portofolio Fullstack Developer",
+  "short_name": "RIKKRIUK.DEV",
+  "description": "Portofolio interaktif Riki Ridwan (RIKKRIUK.DEV) — Fullstack Software Developer dengan React, Remix SSR, Next.js, NestJS, TypeScript, Tailwind CSS, dan PostgreSQL.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#18181B",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

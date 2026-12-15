@@ -3,6 +3,7 @@ import { Download, ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react"
 import AppButton from "./AppButton";
 import Badge from "./Badge";
 import ModalShell from "./ModalShell";
+import { resolveApiBase } from "../content/apiBase";
 import { resolveResumeLinks } from "../helpers/resumeUrl";
 import { useLang } from "../lang";
 import { usePortfolioContent } from "../content/PortfolioContentContext";
@@ -29,8 +30,16 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
   const [manualScale, setManualScale] = useState<number | null>(null);
   const [isFrameLoaded, setIsFrameLoaded] = useState(false);
 
+  const apiBase = resolveApiBase();
   const resumeLinks = resolveResumeLinks(lang("resume.pdfUrl"));
   const fullName = cms?.profile?.general?.fullName || "Riki Ridwan";
+  const safePdfFileName = `CV-${(fullName || "Resume")
+    .trim()
+    .replace(/[^a-zA-Z0-9\s-]/g, "")
+    .replace(/\s+/g, "-") || "Resume"}.pdf`;
+  const directDownloadUrl = apiBase
+    ? `${apiBase}/v1/public/portfolio/resume/download?locale=${encodeURIComponent(locale)}`
+    : resumeLinks?.downloadUrl || "";
   const headerBadge = locale === "id" ? "RESUME // PRATINJAU CV" : "RESUME // CV PREVIEW";
   const fitLabel = locale === "id" ? "PAS" : "FIT";
 
@@ -223,9 +232,10 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
                 </span>
               }
               type="tertiary"
-              link={resumeLinks.downloadUrl}
-              target="_blank"
-              rel="noreferrer"
+              link={directDownloadUrl}
+              download={safePdfFileName}
+              target={apiBase ? undefined : "_blank"}
+              rel={apiBase ? "noopener noreferrer" : "noreferrer"}
               className="py-1.5! px-2.5! sm:py-2! sm:px-4!"
             />
           </div>

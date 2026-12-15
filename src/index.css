@@ -256,6 +256,14 @@
   }
 }
 
+@media (min-width: 920px) {
+  .hero-card-fan {
+    --fan-spread: 0.84;
+    --fan-arc: 0.86;
+    --fan-tilt: 0.94;
+  }
+}
+
 @media (min-width: 1024px) {
   .hero-card-fan {
     --fan-spread: 0.96;

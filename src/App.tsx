@@ -25,8 +25,23 @@ const App = () => {
   useTheme();
 
   useEffect(() => {
-    document.title = lang("title");
+    const title = lang("title");
+    const description = lang("metaDescription");
+    document.title = title;
     document.documentElement.lang = locale;
+
+    const setMetaContent = (selector: string, content: string) => {
+      const el = document.querySelector<HTMLMetaElement>(selector);
+      if (el) el.content = content;
+    };
+
+    setMetaContent('meta[name="title"]', title);
+    setMetaContent('meta[name="description"]', description);
+    setMetaContent('meta[property="og:title"]', title);
+    setMetaContent('meta[property="og:description"]', description);
+    setMetaContent('meta[property="og:locale"]', locale === "id" ? "id_ID" : "en_US");
+    setMetaContent('meta[name="twitter:title"]', title);
+    setMetaContent('meta[name="twitter:description"]', description);
   }, [locale, lang]);
 
   useEffect(() => {
@@ -130,7 +145,7 @@ const App = () => {
 
           <main
             className={`
-              overflow-hidden px-4 lg:px-24 xl:px-40 space-y-28 md:space-y-36 pb-12 transition-all duration-300
+              overflow-hidden px-4 min-[920px]:px-10 lg:px-24 xl:px-40 space-y-24 md:space-y-32 pb-12 transition-all duration-300
               ${isSidebarOpen ? "blur-sm pointer-events-none" : ""}
             `}
           >
