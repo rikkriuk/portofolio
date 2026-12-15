@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { buildMiniRiki, buildSpringPad, buildTetherRocket } from "./rig";
 import { updateCharacterAndRocketPose } from "./poseSolver";
 import { getTheme, subscribeTheme } from "../../theme";
+import { playActionSound } from "../../helpers/soundFx";
 import {
   clampWallXToViewport,
   clampXToViewport,
@@ -358,6 +359,39 @@ export function mountCharacterEngine({
     if (wallBentEl) {
       delete wallBentEl.dataset.wallBend;
       wallBentEl = null;
+    }
+  };
+
+  const triggerFooterCrack = (el: HTMLElement) => {
+    el.dataset.broken = "true";
+    brokenFooterEl = el;
+    footerHealTimer = 2.4;
+    spawnBurst(docX, docY + 12, [0x18181b, 0xffe066, 0x4f46e5, 0xe6e2df], 18, 6);
+    playActionSound("crack");
+  };
+
+  const handleSideWallImpact = (side: "left" | "right") => {
+    const impactSpeed = Math.abs(vx);
+    const isLeft = side === "left";
+    docX = isLeft ? 16 : width - 16;
+    if (impactSpeed >= 220) {
+      wallSplatSide = side;
+      wallReboundVx =
+        (isLeft ? 1 : -1) * Math.max(300, Math.min(720, impactSpeed * 0.58));
+      wallReboundVy = Math.min(180, Math.max(-240, vy * 0.42 - 90));
+      wasWallSlammed = true;
+      stateTimer = 0;
+      stateDuration = 0.18;
+      targetYaw = (isLeft ? -1 : 1) * Math.PI * 0.5;
+      spawnBurst(docX, docY - 24, [0xffe066, 0x4f46e5, 0x18181b, 0xa5d8ff], 18, 5);
+      setBubble(Math.random() < 0.5 ? "BRAAAK!!" : "BUKK!!", 0.75, "pink");
+      playActionSound("wall");
+      mode = "WALL_SPLAT";
+    } else {
+      if (impactSpeed >= 75) {
+        playActionSound("wall", Math.min(0.85, impactSpeed / 260));
+      }
+      vx = (isLeft ? 1 : -1) * impactSpeed * 0.65;
     }
   };
 
@@ -813,10 +847,7 @@ export function mountCharacterEngine({
       const isLongFall = impactVy >= 500 || fallDistance >= 140;
 
       if (el.dataset.breakable === "true" && impactVy >= 500) {
-        el.dataset.broken = "true";
-        brokenFooterEl = el;
-        footerHealTimer = 2.4;
-        spawnBurst(docX, docY + 12, [0x18181b, 0xffe066, 0x4f46e5, 0xe6e2df], 18, 6);
+        triggerFooterCrack(el);
         surfaceType = "CRASH";
       } else if (isLongFall && Math.random() < 0.25) {
         surfaceType = "AWKWARD";
@@ -1396,45 +1427,16 @@ export function mountCharacterEngine({
       }
 
       if (docX <= 16 && vx < 0) {
-        if (Math.abs(vx) >= 220) {
-          docX = 16;
-          wallSplatSide = "left";
-          wallReboundVx = Math.max(300, Math.min(720, Math.abs(vx) * 0.58));
-          wallReboundVy = Math.min(180, Math.max(-240, vy * 0.42 - 90));
-          wasWallSlammed = true;
-          stateTimer = 0;
-          stateDuration = 0.18;
-          targetYaw = -Math.PI * 0.5;
-          spawnBurst(docX, docY - 24, [0xffe066, 0x4f46e5, 0x18181b, 0xa5d8ff], 18, 5);
-          setBubble(Math.random() < 0.5 ? "BRAAAK!!" : "BUKK!!", 0.75, "pink");
-          mode = "WALL_SPLAT";
-        } else {
-          docX = 16;
-          vx = Math.abs(vx) * 0.65;
-        }
+        handleSideWallImpact("left");
       } else if (docX >= width - 16 && vx > 0) {
-        if (Math.abs(vx) >= 220) {
-          docX = width - 16;
-          wallSplatSide = "right";
-          wallReboundVx = -Math.max(300, Math.min(720, Math.abs(vx) * 0.58));
-          wallReboundVy = Math.min(180, Math.max(-240, vy * 0.42 - 90));
-          wasWallSlammed = true;
-          stateTimer = 0;
-          stateDuration = 0.18;
-          targetYaw = Math.PI * 0.5;
-          spawnBurst(docX, docY - 24, [0xffe066, 0x4f46e5, 0x18181b, 0xa5d8ff], 18, 5);
-          setBubble(Math.random() < 0.5 ? "BRAAAK!!" : "BUKK!!", 0.75, "pink");
-          mode = "WALL_SPLAT";
-        } else {
-          docX = width - 16;
-          vx = -Math.abs(vx) * 0.65;
-        }
+        handleSideWallImpact("right");
       } else if (docY - curScrollY <= 40 && vy < 0) {
         docY = curScrollY + 40;
         vy = Math.max(110, -vy * 0.45);
         wasWallSlammed = true;
         setBubble("DUK!!", 0.75, "pink");
         spawnBurst(docX, docY - 36, [0xffe066, 0x4f46e5, 0xa5d8ff], 12, 4);
+        playActionSound("wall", 0.72);
       }
 
       const skipFloorMidAirFlight =
@@ -1493,9 +1495,7 @@ export function mountCharacterEngine({
               landingSwatTimer = 0.34;
             }
             if (hitEl.dataset.breakable === "true" && prevVy >= 500) {
-              hitEl.dataset.broken = "true";
-              brokenFooterEl = hitEl;
-              footerHealTimer = 2.4;
+              triggerFooterCrack(hitEl);
             }
           } else {
             currentEl = null;
@@ -1513,6 +1513,7 @@ export function mountCharacterEngine({
             targetYaw = awkwardPose === "L_RIGHT" ? Math.PI * 0.48 : -Math.PI * 0.48;
             setBubble("ADUUHH..", 3.2, "pink");
             spawnBurst(docX, docY + 4, [0xffe066, 0x4f46e5, 0x18181b], 16, 4.5);
+            playActionSound("dizzy");
           } else if (isDeepFall && Math.random() < 0.45) {
             awkwardPose = pickAwkwardL();
             mode = "AWKWARD_LANDING";
@@ -1520,6 +1521,7 @@ export function mountCharacterEngine({
             stateDuration = 1.5;
             targetYaw = awkwardPose === "L_RIGHT" ? Math.PI * 0.48 : -Math.PI * 0.48;
             setBubble(Math.random() < 0.5 ? "ADUUHH!" : "AWW!!", 1.4, "yellow");
+            playActionSound("wall", 0.55);
           } else if (prevVy >= 380) {
             mode = "STUMBLE_RECOVER";
             stateTimer = 0;

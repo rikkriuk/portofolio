@@ -1,15 +1,28 @@
 import cardSoundUrl from "../assets/sounds/card.wav";
 import clickSoundUrl from "../assets/sounds/click.wav";
 import closeSoundUrl from "../assets/sounds/close.wav";
+import crackSoundUrl from "../assets/sounds/crack.wav";
+import dizzySoundUrl from "../assets/sounds/dizzy.wav";
 import toggleSoundUrl from "../assets/sounds/toggle.wav";
+import wallSoundUrl from "../assets/sounds/wall.wav";
 
-export type ActionSoundKind = "click" | "card" | "toggle" | "close";
+export type ActionSoundKind =
+  | "click"
+  | "card"
+  | "toggle"
+  | "close"
+  | "wall"
+  | "crack"
+  | "dizzy";
 
 const SOUND_URLS: Record<ActionSoundKind, string> = {
   click: clickSoundUrl,
   card: cardSoundUrl,
   toggle: toggleSoundUrl,
   close: closeSoundUrl,
+  wall: wallSoundUrl,
+  crack: crackSoundUrl,
+  dizzy: dizzySoundUrl,
 };
 
 const SOUND_GAINS: Record<ActionSoundKind, number> = {
@@ -17,6 +30,9 @@ const SOUND_GAINS: Record<ActionSoundKind, number> = {
   card: 0.58,
   toggle: 0.5,
   close: 0.5,
+  wall: 0.68,
+  crack: 0.72,
+  dizzy: 0.7,
 };
 
 const ACTION_SELECTOR = 'button, a[href], [role="button"], [data-sound]';
@@ -24,8 +40,8 @@ const PLAY_THROTTLE_MS = 28;
 
 let audioCtx: AudioContext | null = null;
 let decodePromise: Promise<void> | null = null;
-let lastPlayedAt = 0;
 
+const lastPlayedByKind = new Map<ActionSoundKind, number>();
 const decodedBuffers = new Map<ActionSoundKind, AudioBuffer>();
 const fallbackAudio = new Map<ActionSoundKind, HTMLAudioElement>();
 
@@ -80,11 +96,20 @@ export function warmUpActionAudio(): void {
   preloadDecodedBuffers();
 }
 
-export function playActionSound(kind: ActionSoundKind = "click"): void {
+export function playActionSound(
+  kind: ActionSoundKind = "click",
+  gainScale = 1,
+): void {
   if (typeof window === "undefined") return;
   const now = performance.now();
-  if (now - lastPlayedAt < PLAY_THROTTLE_MS) return;
-  lastPlayedAt = now;
+  const prevAt = lastPlayedByKind.get(kind) ?? 0;
+  if (now - prevAt < PLAY_THROTTLE_MS) return;
+  lastPlayedByKind.set(kind, now);
+
+  const effectiveGain = Math.max(
+    0,
+    Math.min(1, SOUND_GAINS[kind] * gainScale),
+  );
 
   ensureFallbackPreloaded();
   const ctx = getAudioContext();
@@ -99,7 +124,7 @@ export function playActionSound(kind: ActionSoundKind = "click"): void {
       const source = ctx.createBufferSource();
       const gain = ctx.createGain();
       source.buffer = buffer;
-      gain.gain.value = SOUND_GAINS[kind];
+      gain.gain.value = effectiveGain;
       source.connect(gain);
       gain.connect(ctx.destination);
       source.start(0);
@@ -110,7 +135,7 @@ export function playActionSound(kind: ActionSoundKind = "click"): void {
   const baseAudio = fallbackAudio.get(kind);
   if (baseAudio) {
     const instance = baseAudio.cloneNode(true) as HTMLAudioElement;
-    instance.volume = SOUND_GAINS[kind];
+    instance.volume = effectiveGain;
     void instance.play().catch(() => undefined);
   }
 }
