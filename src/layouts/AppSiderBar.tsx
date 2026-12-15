@@ -1,18 +1,19 @@
 import AppButton from "../components/AppButton";
-import { Languages, Moon, Sun, X } from "lucide-react";
+import { Languages, Moon, Sun, Volume2, VolumeX, X } from "lucide-react";
 import Badge from "../components/Badge";
 import { isLastItemOfNavItems } from "../helpers/item";
+import { playActionSound, useSoundEnabled } from "../helpers/soundFx";
 import { useLang } from "../lang";
 import { useTheme } from "../theme";
 
 type AppSiderBarProps = {
   onClose: () => void;
-  onOpenResume: () => void;
 };
 
-const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
+const AppSiderBar = ({ onClose }: AppSiderBarProps) => {
   const { locale, setLocale, lang } = useLang();
   const { theme, setTheme } = useTheme();
+  const { soundEnabled, setSoundEnabled } = useSoundEnabled();
 
   const navItems = [
     { name: lang("nav.stack"), href: "#stack" },
@@ -92,6 +93,46 @@ const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
         </div>
       </div>
 
+      {/* Sound Effect Switcher inside Drawer */}
+      <div className="flex items-center justify-between gap-3 p-3 bg-white dark:bg-[#2A2E39] border-[3px] border-primary shadow-[4px_4px_0_0_#18181B]">
+        <span className="flex items-center gap-2 font-mono-brutal text-xs font-extrabold">
+          {soundEnabled ? (
+            <Volume2 size={16} strokeWidth={2.5} />
+          ) : (
+            <VolumeX size={16} strokeWidth={2.5} />
+          )}
+          {lang("sidebar.soundLabel")}
+        </span>
+        <div className="flex gap-1.5">
+          <AppButton
+            label={lang("sidebar.soundOn")}
+            sound="toggle"
+            onClick={() => {
+              const wasOff = !soundEnabled;
+              setSoundEnabled(true);
+              if (wasOff) {
+                playActionSound("toggle");
+              }
+            }}
+            className={`py-1! px-2.5! text-[11px]! ${
+              soundEnabled
+                ? "bg-[#B2F2BB]! text-[#18181B]! dark:bg-[#21352A]! dark:text-[#86EFAC]!"
+                : "bg-white! dark:bg-[#1F222A]! dark:text-[#EDEAE2]!"
+            }`}
+          />
+          <AppButton
+            label={lang("sidebar.soundOff")}
+            sound="none"
+            onClick={() => setSoundEnabled(false)}
+            className={`py-1! px-2.5! text-[11px]! ${
+              !soundEnabled
+                ? "bg-[#FFE066]! text-[#18181B]! dark:bg-[#3A3220]! dark:text-[#FDE68A]!"
+                : "bg-white! dark:bg-[#1F222A]! dark:text-[#EDEAE2]!"
+            }`}
+          />
+        </div>
+      </div>
+
       <div className="relative z-10 flex flex-col gap-4">
         {navItems.map((item, index) => (
           <AppButton
@@ -106,14 +147,6 @@ const AppSiderBar = ({ onClose, onOpenResume }: AppSiderBarProps) => {
             }`}
           />
         ))}
-
-        <AppButton
-          label={lang("sidebar.viewResume")}
-          type="tertiary"
-          sound="card"
-          onClick={onOpenResume}
-          className="text-xl! py-4 mt-2"
-        />
       </div>
 
       <div className="pt-4 flex flex-wrap gap-3">

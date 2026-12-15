@@ -23,13 +23,15 @@ export const idCommon: DeepWidenStrings<typeof enCommon> = {
   },
   sidebar: {
     menu: "MENU_",
-    viewResume: "LIHAT RESUME",
     navigateBadge: "NAVIGASI",
     letsGoBadge: "GAS!",
     languageLabel: "BAHASA",
     themeLabel: "TEMA",
     themeLight: "TERANG",
     themeDark: "GELAP",
+    soundLabel: "SUARA",
+    soundOn: "AKTIF",
+    soundOff: "MATI",
   },
   footer: {
     crack: "RETAK!!",

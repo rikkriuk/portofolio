@@ -1,8 +1,10 @@
+import { useSyncExternalStore } from "react";
 import cardSoundUrl from "../assets/sounds/card.wav";
 import clickSoundUrl from "../assets/sounds/click.wav";
 import closeSoundUrl from "../assets/sounds/close.wav";
 import crackSoundUrl from "../assets/sounds/crack.wav";
 import dizzySoundUrl from "../assets/sounds/dizzy.wav";
+import sliceSoundUrl from "../assets/sounds/slice.wav";
 import toggleSoundUrl from "../assets/sounds/toggle.wav";
 import wallSoundUrl from "../assets/sounds/wall.wav";
 
@@ -13,7 +15,8 @@ export type ActionSoundKind =
   | "close"
   | "wall"
   | "crack"
-  | "dizzy";
+  | "dizzy"
+  | "slice";
 
 const SOUND_URLS: Record<ActionSoundKind, string> = {
   click: clickSoundUrl,
@@ -23,6 +26,7 @@ const SOUND_URLS: Record<ActionSoundKind, string> = {
   wall: wallSoundUrl,
   crack: crackSoundUrl,
   dizzy: dizzySoundUrl,
+  slice: sliceSoundUrl,
 };
 
 const SOUND_GAINS: Record<ActionSoundKind, number> = {
@@ -33,10 +37,68 @@ const SOUND_GAINS: Record<ActionSoundKind, number> = {
   wall: 0.68,
   crack: 0.72,
   dizzy: 0.7,
+  slice: 0.72,
 };
 
 const ACTION_SELECTOR = 'button, a[href], [role="button"], [data-sound]';
 const PLAY_THROTTLE_MS = 28;
+const SOUND_STORAGE_KEY = "portfolio_sound_v1";
+
+function readInitialSoundEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+let soundEnabled = readInitialSoundEnabled();
+const soundListeners = new Set<() => void>();
+
+function notifySoundChange(): void {
+  soundListeners.forEach((cb) => cb());
+}
+
+export function isSoundEnabled(): boolean {
+  return soundEnabled;
+}
+
+export function subscribeSoundEnabled(listener: () => void): () => void {
+  soundListeners.add(listener);
+  return () => {
+    soundListeners.delete(listener);
+  };
+}
+
+export function setSoundEnabled(next: boolean): void {
+  if (soundEnabled === next) return;
+  soundEnabled = next;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(SOUND_STORAGE_KEY, String(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  if (next) {
+    warmUpActionAudio();
+  }
+  notifySoundChange();
+}
+
+export function useSoundEnabled() {
+  const enabled = useSyncExternalStore(
+    subscribeSoundEnabled,
+    isSoundEnabled,
+    () => true,
+  );
+  return {
+    soundEnabled: enabled,
+    setSoundEnabled,
+    toggleSoundEnabled: () => setSoundEnabled(!soundEnabled),
+  };
+}
 
 let audioCtx: AudioContext | null = null;
 let decodePromise: Promise<void> | null = null;
@@ -100,7 +162,7 @@ export function playActionSound(
   kind: ActionSoundKind = "click",
   gainScale = 1,
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !soundEnabled) return;
   const now = performance.now();
   const prevAt = lastPlayedByKind.get(kind) ?? 0;
   if (now - prevAt < PLAY_THROTTLE_MS) return;

@@ -20,13 +20,15 @@ export const enCommon = {
   },
   sidebar: {
     menu: "MENU_",
-    viewResume: "VIEW RESUME",
     navigateBadge: "NAVIGATE",
     letsGoBadge: "LET'S GO!",
     languageLabel: "LANGUAGE",
     themeLabel: "THEME",
     themeLight: "LIGHT",
     themeDark: "DARK",
+    soundLabel: "SOUND",
+    soundOn: "ON",
+    soundOff: "OFF",
   },
   footer: {
     crack: "CRACK!!",

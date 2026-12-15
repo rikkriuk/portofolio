@@ -226,13 +226,7 @@ const AppNavbar = ({
             : "translate-x-full opacity-0 invisible pointer-events-none"
         }`}
       >
-        <AppSiderBar
-          onClose={handleSidebarToggle}
-          onOpenResume={() => {
-            handleSidebarToggle();
-            onOpenResume();
-          }}
-        />
+        <AppSiderBar onClose={handleSidebarToggle} />
       </div>
     </>
   );

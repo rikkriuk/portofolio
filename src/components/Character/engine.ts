@@ -1588,6 +1588,7 @@ export function mountCharacterEngine({
           currentEl.dataset.sliced = "true";
           slicedBannerEl = currentEl;
           spawnBurst(docX, docY + 18, [0xffe066, 0x4f46e5, 0xa5d8ff, 0xfaf7f2], 14, 4.5);
+          playActionSound("slice");
         }
       } else {
         docX += Math.sign(diff) * step;
