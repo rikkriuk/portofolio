@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import AppButton from "../components/AppButton";
 import AppSiderBar from "./AppSiderBar";
-import { Bot, Languages, Menu, Moon, Sun, FileText, Zap } from "lucide-react";
+import { Bot, Languages, Menu, Moon, Sun, FileText } from "lucide-react";
 import { useLang } from "../lang";
 import { useTheme } from "../theme";
 import { usePortfolioContent } from "../content/PortfolioContentContext";
@@ -63,8 +63,13 @@ const AppNavbar = ({
       <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 dark:bg-[#1F222A]/95 text-primary dark:text-[#EDEAE2] backdrop-blur-xs border-b-4 border-primary transition-colors">
         <div className="flex justify-between items-center gap-1.5 lg:gap-2 xl:gap-3 h-18 px-4 min-[920px]:px-5 lg:px-8 xl:px-14 2xl:px-28">
           <a href="#top" className="flex items-center gap-1.5 sm:gap-2 group min-w-0 shrink-0">
-            <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 shrink-0 bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] border-[3px] border-primary shadow-[3px_3px_0_0_#18181B] group-hover:bg-secondary group-hover:text-white transition-colors">
-              <Zap size={17} strokeWidth={2.75} />
+            <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 p-1 shrink-0 bg-[#18181B] border-[3px] border-primary dark:border-[#EDEAE2]/80 shadow-[3px_3px_0_0_#FFE066] dark:shadow-[3px_3px_0_0_#DFBE4C] group-hover:shadow-[3px_3px_0_0_#4F46E5] group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-all">
+              <img
+                src="/rikkriuk-logo.png"
+                alt=""
+                aria-hidden="true"
+                className="w-full h-full object-contain"
+              />
             </span>
             <span className="font-extrabold text-sm min-[390px]:text-base sm:text-lg xl:text-xl 2xl:text-2xl tracking-tight text-primary dark:text-[#EDEAE2]">
               {brandPrefix}
