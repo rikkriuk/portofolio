@@ -289,6 +289,15 @@ export function getOuterCardRoot(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
+export function isTextSurfaceElement(el: HTMLElement): boolean {
+  return (
+    el.dataset.textContour === "true" ||
+    el.dataset.platform === "inner-text" ||
+    el.dataset.platform === "hero-role" ||
+    /^(H[1-4]|P|SPAN)$/.test(el.tagName)
+  );
+}
+
 export function createSurfaceInspector(getViewport: () => { width: number; height: number }) {
   const contourCache = new WeakMap<
     HTMLElement,
@@ -380,6 +389,38 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     return { y: baseSurfaceY, angleRad };
   };
 
+  const computeSurfaceLean = (
+    el: HTMLElement,
+    x: number,
+    precomputedSamples?: TextSample[]
+  ): "left" | "right" | "center" => {
+    const targetEl = resolveMeasureTarget(el);
+    const r = targetEl.getBoundingClientRect();
+    let spanLeft = r.left;
+    let spanRight = r.right;
+
+    if (el.dataset.textContour === "true") {
+      const samples = precomputedSamples ?? getContourSamples(targetEl);
+      if (samples.length > 0) {
+        spanLeft = r.left + samples[0].x;
+        spanRight = r.left + samples[samples.length - 1].x;
+      }
+    }
+
+    const spanW = Math.max(1, spanRight - spanLeft);
+    const center = (spanLeft + spanRight) / 2;
+
+    // Text elements visibly tilt left/right wherever stepped on (no flat deadzone); cards keep a narrow center dip
+    if (isTextSurfaceElement(el) && !el.dataset.breakable) {
+      return x < center ? "left" : "right";
+    }
+
+    const deadzone = spanW * 0.08;
+    if (x < center - deadzone) return "left";
+    if (x > center + deadzone) return "right";
+    return "center";
+  };
+
   const getClosestLandingPoint = (
     el: HTMLElement,
     fromX: number
@@ -391,12 +432,13 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     const pad = Math.min(el.dataset.inner === "true" ? 12 : 28, r.width * 0.16);
     let minElX = r.left + pad;
     let maxElX = Math.max(minElX, r.right - pad);
+    let contourSamples: TextSample[] | undefined;
 
     if (el.dataset.textContour === "true") {
-      const samples = getContourSamples(targetEl);
-      if (samples.length > 0) {
-        const charMin = r.left + samples[0].x + 2;
-        const charMax = r.left + samples[samples.length - 1].x - 2;
+      contourSamples = getContourSamples(targetEl);
+      if (contourSamples.length > 0) {
+        const charMin = r.left + contourSamples[0].x + 2;
+        const charMax = r.left + contourSamples[contourSamples.length - 1].x - 2;
         minElX = Math.max(minElX, charMin);
         maxElX =
           el.dataset.platform === "hero-iam"
@@ -415,10 +457,7 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
     }
 
     const x = clampXToViewport(targetX, width);
-    const center = r.left + r.width / 2;
-    let lean: "left" | "right" | "center" = "center";
-    if (x < center - r.width * 0.12) lean = "left";
-    else if (x > center + r.width * 0.12) lean = "right";
+    const lean = computeSurfaceLean(el, x, contourSamples);
 
     const surface = getTiltedOrWavySurfaceAtX(el, x);
     return { x, y: surface.y, lean };
@@ -697,6 +736,7 @@ export function createSurfaceInspector(getViewport: () => { width: number; heigh
   return {
     getContourSamples,
     getTiltedOrWavySurfaceAtX,
+    computeSurfaceLean,
     getClosestLandingPoint,
     queryPlatforms,
     findNextReachablePlatform,

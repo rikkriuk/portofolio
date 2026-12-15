@@ -57,7 +57,7 @@ const WorkSection = () => {
           <span className="font-mono-brutal text-xs font-extrabold px-2 py-0.5 bg-primary dark:bg-[#DFBE4C] text-[#B2F2BB] dark:text-[#18181B]">
             {lang("work.eyebrow")}
           </span>
-          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2">
+          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2 w-fit">
             {lang("work.title")}
           </h2>
         </div>

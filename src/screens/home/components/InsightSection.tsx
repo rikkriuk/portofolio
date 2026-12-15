@@ -62,7 +62,7 @@ const InsightSection = () => {
           <span className="font-mono-brutal text-xs font-extrabold px-2 py-0.5 bg-[#A5D8FF] dark:bg-[#21303E] text-[#18181B] dark:text-[#93C5FD] border-2 border-primary">
             {lang("certificates.eyebrow")} ({certificates.length})
           </span>
-          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2">
+          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2 w-fit">
             {lang("certificates.title")}
           </h2>
         </div>

@@ -348,7 +348,8 @@ export function mountCharacterEngine({
   };
 
   const applyLean = (el: HTMLElement | null, lean: "left" | "right" | "center") => {
-    if (el && (el.dataset.textContour !== "true" || el.dataset.platform === "hero-iam")) {
+    if (el && el.dataset.modalCard !== "true") {
+      el.dataset.rikiWeighted = "true";
       el.dataset.rikiLean = lean;
     }
   };
@@ -494,13 +495,12 @@ export function mountCharacterEngine({
       docX = pt.x;
       docY = pt.y;
       idleOffsetX = Math.max(8, Math.min(r.width - 4, docX - r.left));
+      applyLean(startEl, pt.lean);
       if (startEl.dataset.platform === "hero-iam") {
         mode = "IDLE";
         idleVariant = "SIT_EDGE";
         facingYaw = 0.72;
         targetYaw = 0.72;
-      } else {
-        applyLean(startEl, pt.lean);
       }
     }
   };
@@ -782,16 +782,14 @@ export function mountCharacterEngine({
     executePostEdgeAction();
   };
 
-  const landOnElement = (el: HTMLElement | null, impactVy = 0) => {
+  const landOnElement = (el: HTMLElement | null, impactVy = 0, lineRelY = 0) => {
     clearWallBend();
     idleExploreTimer = 0;
-    idleLineYOffset = 0;
+    idleLineYOffset = lineRelY;
     let surfaceType: "IDLE" | "STUMBLE" | "AWKWARD" | "CRASH" = "IDLE";
     if (el && el.isConnected) {
       const r = el.getBoundingClientRect();
-      const pt = surface.getClosestLandingPoint(el, docX);
       currentEl = el;
-      currentLean = pt.lean;
       landingSwatTimer = el.dataset.platform === "stack-arena" ? 0.34 : 0;
       let minLandX = clampWallXToViewport(r.left + 10, width);
       let maxLandX = Math.max(minLandX, clampWallXToViewport(r.right - 10, width));
@@ -807,6 +805,7 @@ export function mountCharacterEngine({
       }
       docX = Math.max(minLandX, Math.min(maxLandX, docX));
       idleOffsetX = Math.max(6, Math.min(r.width - 4, docX - r.left));
+      currentLean = surface.computeSurfaceLean(el, docX);
       applyLean(el, currentLean);
       docY = surface.getTiltedOrWavySurfaceAtX(el, docX).y;
 
@@ -1487,17 +1486,9 @@ export function mountCharacterEngine({
           if (hitEl && hitEl.isConnected) {
             const r = hitEl.getBoundingClientRect();
             currentEl = hitEl;
-            const center = r.left + r.width / 2;
-            currentLean =
-              docX < center - r.width * 0.12
-                ? "left"
-                : docX > center + r.width * 0.12
-                  ? "right"
-                  : "center";
+            currentLean = surface.computeSurfaceLean(hitEl, docX);
             idleOffsetX = Math.max(8, Math.min(r.width - 8, docX - r.left));
-            if (hitEl.hasAttribute("data-platform")) {
-              applyLean(hitEl, currentLean);
-            }
+            applyLean(hitEl, currentLean);
             if (hitEl.dataset.platform === "stack-arena") {
               landingSwatTimer = 0.34;
             }
@@ -2064,7 +2055,7 @@ export function mountCharacterEngine({
             : null;
         if (dropHit && dropHit.el.isConnected) {
           docY = dropHit.surfaceY;
-          landOnElement(dropHit.el, prevVy);
+          landOnElement(dropHit.el, prevVy, dropHit.lineRelY);
         } else {
           const fallbackTarget =
             surface.findFirstPlatformBelowForGrab(docY, docX) ??

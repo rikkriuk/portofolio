@@ -116,7 +116,7 @@ const EducationSection = () => {
             <span className="font-mono-brutal text-xs font-extrabold px-2 py-0.5 bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] border-2 border-primary">
               {lang("education.eduEyebrow")}
             </span>
-            <h2 className="font-extrabold text-4xl text-primary dark:text-[#EDEAE2] mt-2">
+            <h2 className="font-extrabold text-4xl text-primary dark:text-[#EDEAE2] mt-2 w-fit">
               {lang("education.eduTitle")}
             </h2>
           </div>
@@ -177,7 +177,7 @@ const EducationSection = () => {
             <span className="font-mono-brutal text-xs font-extrabold px-2 py-0.5 bg-secondary text-white border-2 border-primary">
               {lang("education.bootcampEyebrow")}
             </span>
-            <h2 className="font-extrabold text-4xl text-primary dark:text-[#EDEAE2] mt-2">
+            <h2 className="font-extrabold text-4xl text-primary dark:text-[#EDEAE2] mt-2 w-fit">
               {lang("education.bootcampTitle")}
             </h2>
           </div>

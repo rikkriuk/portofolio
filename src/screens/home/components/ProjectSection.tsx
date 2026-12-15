@@ -137,7 +137,7 @@ const ProjectSection = () => {
           <span className="font-mono-brutal text-xs font-extrabold px-2 py-0.5 bg-secondary text-white">
             {lang("projects.eyebrow")}
           </span>
-          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2">
+          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2 w-fit">
             {lang("projects.title")}
           </h2>
         </div>

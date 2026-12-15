@@ -142,7 +142,13 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
           <div className="space-y-4 text-center min-[920px]:text-start">
             <h1 className="text-primary dark:text-[#EDEAE2] text-3xl sm:text-5xl min-[920px]:text-[40px] lg:text-[42px] xl:text-[46px] 2xl:text-[52px] font-extrabold leading-[1.15] tracking-tight">
               <span className="block mb-3">
-                {lang("hero.greetingPrefix")}{" "}
+                <span
+                  data-drop-surface="true"
+                  data-text-contour="true"
+                  className="inline-block"
+                >
+                  {lang("hero.greetingPrefix")}
+                </span>{" "}
                 <span
                   data-platform="hero-iam"
                   data-platform-align="right-edge"

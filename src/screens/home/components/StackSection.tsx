@@ -469,7 +469,7 @@ const StackSection = () => {
           <span className="font-mono-brutal text-xs font-extrabold px-2 py-0.5 bg-primary dark:bg-[#DFBE4C] text-tertiary dark:text-[#18181B]">
             {lang("stack.eyebrow")}
           </span>
-          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2">
+          <h2 className="font-extrabold text-4xl md:text-5xl text-primary dark:text-[#EDEAE2] mt-2 w-fit">
             {lang("stack.title")}
           </h2>
         </div>
