@@ -60,7 +60,7 @@ const AppNavbar = ({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 dark:bg-[#1F222A]/95 text-primary dark:text-[#EDEAE2] backdrop-blur-xs border-b-4 border-primary transition-colors">
+      <header className="sticky top-0 z-[48] bg-[#FAF7F2]/95 dark:bg-[#1F222A]/95 text-primary dark:text-[#EDEAE2] backdrop-blur-xs border-b-4 border-primary transition-colors">
         <div className="flex justify-between items-center gap-1.5 lg:gap-2 xl:gap-3 h-18 px-4 min-[920px]:px-5 lg:px-8 xl:px-14 2xl:px-28">
           <a href="#top" className="flex items-center gap-1.5 sm:gap-2 group min-w-0 shrink-0">
             <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 p-1 shrink-0 bg-[#18181B] border-[3px] border-primary dark:border-[#EDEAE2]/80 shadow-[3px_3px_0_0_#FFE066] dark:shadow-[3px_3px_0_0_#DFBE4C] group-hover:shadow-[3px_3px_0_0_#4F46E5] group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-all">
@@ -218,14 +218,14 @@ const AppNavbar = ({
       {isSidebarOpen && (
         <div
           data-sound="close"
-          className="fixed inset-0 z-40 bg-primary/50 min-[920px]:hidden"
+          className="fixed inset-0 z-[49] bg-primary/50 min-[920px]:hidden"
           onClick={handleSidebarToggle}
         />
       )}
 
       <div
         aria-hidden={!isSidebarOpen}
-        className={`fixed top-0 bottom-0 right-0 z-50 min-[920px]:hidden transition-all duration-300 ${
+        className={`fixed top-0 bottom-0 right-0 z-[51] min-[920px]:hidden transition-all duration-300 ${
           isSidebarOpen
             ? "translate-x-0 opacity-100 visible pointer-events-auto"
             : "translate-x-full opacity-0 invisible pointer-events-none"

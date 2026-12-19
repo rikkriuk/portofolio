@@ -200,6 +200,8 @@ export function mountCharacterEngine({
   let landingSwatTimer = 0;
   let cachedStackArena: HTMLElement | null = null;
   let lastStackHitBurstAt = 0;
+  let lastStompedBadgeEl: HTMLElement | null = null;
+  let badgeStompTimer = 0;
 
   // Interactive Drag / Throw / Wall-Splat / Dizzy State
   let grabOffsetY = 26;
@@ -401,6 +403,33 @@ export function mountCharacterEngine({
       el.dataset.wallBend = side;
       wallBentEl = el;
     }
+  };
+
+  const findProjectBadgeFor = (el: HTMLElement | null): HTMLElement | null => {
+    if (!el || el.dataset.platform !== "project-card") return null;
+    return (
+      el.parentElement?.querySelector<HTMLElement>('[data-platform="users-badge"]') ??
+      null
+    );
+  };
+
+  const jumpOntoUsersBadge = (badgeEl: HTMLElement) => {
+    const br = badgeEl.getBoundingClientRect();
+    if (br.width < 24 || br.top < 88 || br.bottom > height - 24) return false;
+    lastStompedBadgeEl = badgeEl;
+    badgeStompTimer = 0;
+    idleExploreTimer = 0;
+    idleLineYOffset = 0;
+    clearLean(currentEl);
+    queuedEl = badgeEl;
+    queuedPoint = surface.getClosestLandingPoint(badgeEl, br.left + br.width * 0.5);
+    queuedAction = "JUMP";
+    willLedgeGrab = false;
+    willMissShortJump = false;
+    isScaredJump = false;
+    launchProjectileJump(queuedPoint.x, queuedPoint.y, false, false);
+    setBubble(Math.random() < 0.5 ? "HAP!!" : "BOING!", 0.75, "yellow");
+    return true;
   };
 
   const pickAwkwardL = (): "L_RIGHT" | "L_LEFT" => {
@@ -842,6 +871,18 @@ export function mountCharacterEngine({
       currentLean = surface.computeSurfaceLean(el, docX);
       applyLean(el, currentLean);
       docY = surface.getTiltedOrWavySurfaceAtX(el, docX).y;
+
+      if (el.dataset.platform === "users-badge") {
+        badgeStompTimer = 0;
+        lastStompedBadgeEl = el;
+        playActionSound("card", 0.65);
+        setBubble(Math.random() < 0.5 ? "WOW!!" : "KEREN!!", 0.85, "yellow");
+      } else if (
+        lastStompedBadgeEl &&
+        el.dataset.platform !== "project-card"
+      ) {
+        lastStompedBadgeEl = null;
+      }
 
       const fallDistance = Math.max(0, docY - dropStartDocY);
       const isLongFall = impactVy >= 500 || fallDistance >= 140;
@@ -1806,6 +1847,22 @@ export function mountCharacterEngine({
       }
       const diff = edgeTargetX - docX;
       const stepDist = walkSpeed * dt;
+      // If a floating users-badge sits ahead on the current project card, hop up and stomp it!
+      if (!activeModalEl && currentEl?.dataset.platform === "project-card") {
+        const badgeEl = findProjectBadgeFor(currentEl);
+        if (badgeEl && badgeEl !== lastStompedBadgeEl) {
+          const br = badgeEl.getBoundingClientRect();
+          const badgeCenterX = br.left + br.width * 0.5;
+          const movingTowardBadge =
+            Math.sign(diff) === Math.sign(badgeCenterX - docX) ||
+            Math.abs(badgeCenterX - docX) < 120;
+          if (movingTowardBadge && Math.abs(badgeCenterX - docX) <= 150) {
+            if (jumpOntoUsersBadge(badgeEl)) {
+              return;
+            }
+          }
+        }
+      }
       if (Math.abs(diff) <= stepDist) {
         docX = edgeTargetX;
         if (
@@ -2541,6 +2598,45 @@ export function mountCharacterEngine({
           ) {
             const prev = surface.findNextReachablePlatform("up", currentEl, docX, docY);
             if (prev) beginSequenceTo(prev);
+          } else if (
+            currentEl.dataset.platform === "users-badge" &&
+            Math.abs(rawScrollDelta) < 1 &&
+            Math.abs(smoothVelocity) < 2
+          ) {
+            // Brief bouncy stomp on the users badge, then hop down below
+            badgeStompTimer += dt;
+            if (badgeStompTimer > 0.65) {
+              badgeStompTimer = 0;
+              const siblingCard =
+                currentEl.parentElement?.querySelector<HTMLElement>(
+                  '[data-platform="project-card"]'
+                ) ?? null;
+              const lowerTarget =
+                surface.findNextReachablePlatform("down", siblingCard ?? currentEl, docX, docY) ??
+                siblingCard;
+              if (lowerTarget && lowerTarget.isConnected) {
+                clearLean(currentEl);
+                queuedEl = lowerTarget;
+                queuedPoint = surface.getClosestLandingPoint(lowerTarget, docX - 40);
+                queuedAction = "JUMP";
+                willLedgeGrab = false;
+                willMissShortJump = false;
+                isScaredJump = false;
+                launchProjectileJump(queuedPoint.x, queuedPoint.y, false, false);
+              }
+            }
+          } else if (
+            currentEl.dataset.platform === "project-card" &&
+            Math.abs(rawScrollDelta) < 1 &&
+            Math.abs(smoothVelocity) < 2
+          ) {
+            const badgeEl = findProjectBadgeFor(currentEl);
+            if (badgeEl && badgeEl !== lastStompedBadgeEl) {
+              idleExploreTimer += dt;
+              if (idleExploreTimer > 0.45) {
+                jumpOntoUsersBadge(badgeEl);
+              }
+            }
           } else if (
             currentEl.dataset.platform !== "hero-iam" &&
             Math.abs(rawScrollDelta) < 1 &&

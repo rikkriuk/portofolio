@@ -36,6 +36,9 @@ export const enHome = {
     },
     inspectCta: "INSPECT CASE STUDY",
     highlightsTitle: "KEY CONTRIBUTIONS & METRICS:",
+    usersHighlight: "{count} USERS",
+    usersLabel: "USERS",
+    usersActiveLabel: "TOTAL USERS",
     empty: "No projects published yet.",
   },
   work: {

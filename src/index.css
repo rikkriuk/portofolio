@@ -70,6 +70,47 @@
   animation: tech-float 3.2s ease-in-out infinite;
 }
 
+/* Eye-catching Neo-Brutalist Project Users KPI Stamp */
+@keyframes kpi-stamp-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(6deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(4deg);
+  }
+}
+
+.animate-kpi-stamp {
+  animation: kpi-stamp-float 3s ease-in-out infinite;
+}
+
+.group:hover .animate-kpi-stamp {
+  animation-play-state: paused;
+  transform: translateY(-2px) rotate(0deg) scale(1.08);
+}
+
+[data-platform="users-badge"][data-riki-lean="left"] {
+  animation: none;
+  transform: translateY(8px) rotate(-1.5deg) scale(1.03);
+}
+
+[data-platform="users-badge"][data-riki-lean="right"] {
+  animation: none;
+  transform: translateY(8px) rotate(3.5deg) scale(1.03);
+}
+
+[data-platform="users-badge"][data-riki-lean="center"] {
+  animation: none;
+  transform: translateY(9px) rotate(1deg) scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-kpi-stamp {
+    animation: none;
+    transform: rotate(6deg);
+  }
+}
+
 /* Brutalist Rotating Headline Animation */
 @keyframes brutal-flip-in {
   0% {

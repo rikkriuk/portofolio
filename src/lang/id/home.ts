@@ -39,6 +39,9 @@ export const idHome: DeepWidenStrings<typeof enHome> = {
     },
     inspectCta: "LIHAT STUDI KASUS",
     highlightsTitle: "KONTRIBUSI UTAMA & METRIK:",
+    usersHighlight: "{count} PENGGUNA",
+    usersLabel: "PENGGUNA",
+    usersActiveLabel: "TOTAL PENGGUNA",
     empty: "Belum ada proyek yang ditampilkan.",
   },
   work: {

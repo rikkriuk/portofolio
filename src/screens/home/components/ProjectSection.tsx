@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { ArrowUpRight, Code2, ExternalLink, X } from "lucide-react";
+import { ArrowUpRight, Code2, ExternalLink, Users, X } from "lucide-react";
 import AppButton from "../../../components/AppButton";
 import Badge from "../../../components/Badge";
 import ModalShell from "../../../components/ModalShell";
@@ -17,6 +17,23 @@ const PROJECT_BG_SURFACE_MAP: Record<string, string> = {
   "bg-[#E9D8FD]": "bg-[#E9D8FD] dark:bg-[#2C263B]",
   "bg-[#FF90E8]": "bg-[#FF90E8] dark:bg-[#3B2138]",
   "bg-white": "bg-white dark:bg-[#2A2E39]",
+};
+
+// Explicit static maps so Tailwind v4 compiles every CMS-selected grid span & rotation class
+const PROJECT_COL_SPAN_MAP: Record<string, string> = {
+  "md:col-span-5": "md:col-span-5",
+  "md:col-span-6": "md:col-span-6",
+  "md:col-span-7": "md:col-span-7",
+  "md:col-span-8": "md:col-span-8",
+  "md:col-span-12": "md:col-span-12",
+};
+
+const PROJECT_ROTATE_MAP: Record<string, string> = {
+  "md:-rotate-2": "md:-rotate-2",
+  "md:-rotate-1": "md:-rotate-1",
+  "md:rotate-0": "md:rotate-0",
+  "md:rotate-1": "md:rotate-1",
+  "md:rotate-2": "md:rotate-2",
 };
 
 const BrutalProjectArt = ({ id, isDark }: { id: string; isDark: boolean }) => {
@@ -98,12 +115,13 @@ const ProjectSection = () => {
     category: p.category,
     year: p.year,
     bgColor: PROJECT_BG_SURFACE_MAP[p.bgColor] ?? p.bgColor,
-    rotate: p.rotate,
-    colSpan: p.colSpan,
+    rotate: PROJECT_ROTATE_MAP[p.rotate] ?? "md:rotate-0",
+    colSpan: PROJECT_COL_SPAN_MAP[p.colSpan] ?? "md:col-span-6",
     artStyle: p.artStyle || p.slug,
     thumbnailUrl: p.thumbnailUrl ?? null,
     liveUrl: p.liveUrl ?? null,
     repoUrl: p.repoUrl ?? null,
+    totalUsers: p.totalUsers?.trim() || null,
     stack: p.stack ?? [],
     title: locale === "id" ? p.titleId : p.titleEn,
     badgeLabel: locale === "id" ? p.badgeLabelId : p.badgeLabelEn,
@@ -169,24 +187,47 @@ const ProjectSection = () => {
           </div>
         ) : (
           filteredProjects.map((project, idx) => (
-          <article
+          <div
             key={project.id}
-            data-platform="project-card"
-            data-sound="card"
-            data-reveal=""
-            style={{ "--reveal-delay": `${(idx % 2) * 70}ms` } as CSSProperties}
-            onClick={() => setSelectedProjectId(project.id)}
-            className={`
-              ${activeTab === "all" ? project.colSpan : "md:col-span-6"}
-              ${project.rotate}
-              group bg-white dark:bg-[#2A2E39] border-4 border-primary
-              shadow-[8px_8px_0_0_#18181B]
-              hover:rotate-0 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[12px_12px_0_0_#18181B]
-              flex flex-col overflow-hidden cursor-pointer
-              transition-all duration-200
-            `}
+            className={`${activeTab === "all" ? project.colSpan : "md:col-span-6"} relative group flex flex-col`}
           >
-            <div className={`${project.bgColor} border-b-4 border-primary p-4 h-44 flex items-center justify-center overflow-hidden`}>
+            {/* Rendered outside <article> (no stacking context) so z-[46] sits above Mini Riki (z-[45]) */}
+            {project.totalUsers && (
+              <div
+                data-platform="users-badge"
+                className="pointer-events-none absolute -top-5 -right-2 sm:-right-4 z-[46] animate-kpi-stamp transition-transform duration-200"
+              >
+                <div className="border-4 border-primary bg-[#FFE066] dark:bg-[#DFBE4C] text-[#18181B] shadow-[6px_6px_0_0_#18181B] min-w-[96px] overflow-hidden">
+                  <div className="bg-[#18181B] text-[#B2F2BB] px-2.5 py-0.5 flex items-center justify-center gap-1.5 font-mono-brutal text-[9px] font-extrabold tracking-widest">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B2F2BB] animate-pulse shrink-0" />
+                    {lang("projects.usersLabel")}
+                  </div>
+                  <div className="px-3 py-1.5 flex items-center justify-center gap-1.5">
+                    <Users size={16} strokeWidth={3} className="shrink-0 text-[#4F46E5]" />
+                    <span className="font-mono-brutal font-black text-xl sm:text-2xl leading-none tracking-tight">
+                      {project.totalUsers}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <article
+              data-platform="project-card"
+              data-sound="card"
+              data-reveal=""
+              style={{ "--reveal-delay": `${(idx % 2) * 70}ms` } as CSSProperties}
+              onClick={() => setSelectedProjectId(project.id)}
+              className={`
+                ${project.rotate}
+                flex-1 bg-white dark:bg-[#2A2E39] border-4 border-primary
+                shadow-[8px_8px_0_0_#18181B]
+                group-hover:rotate-0 group-hover:-translate-x-1 group-hover:-translate-y-1 group-hover:shadow-[12px_12px_0_0_#18181B]
+                flex flex-col overflow-hidden cursor-pointer
+                transition-all duration-200
+              `}
+            >
+              <div className={`${project.bgColor} border-b-4 border-primary p-4 h-44 flex items-center justify-center overflow-hidden`}>
               <div className="w-full h-full group-hover:scale-105 transition-transform duration-300">
                 {project.thumbnailUrl ? (
                   <img
@@ -247,7 +288,8 @@ const ProjectSection = () => {
                 </span>
               </div>
             </div>
-          </article>
+            </article>
+          </div>
         ))
         )}
       </div>
@@ -279,6 +321,28 @@ const ProjectSection = () => {
                 className="p-2!"
               />
             </div>
+
+            {selectedProject.totalUsers && (
+              <div className="flex items-center justify-between gap-4 bg-[#FFE066] dark:bg-[#DFBE4C] text-[#18181B] border-4 border-primary shadow-[6px_6px_0_0_#18181B] px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 bg-[#18181B] text-[#B2F2BB] border-2 border-primary flex items-center justify-center shrink-0">
+                    <Users size={22} strokeWidth={2.75} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5 font-mono-brutal text-[10px] font-extrabold tracking-widest opacity-85">
+                      <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse shrink-0" />
+                      {lang("projects.usersActiveLabel")}
+                    </div>
+                    <div className="font-mono-brutal font-black text-2xl sm:text-3xl leading-none tracking-tight mt-0.5">
+                      {selectedProject.totalUsers}
+                    </div>
+                  </div>
+                </div>
+                <span className="font-mono-brutal text-[10px] font-extrabold px-2 py-1 bg-[#18181B] text-[#FFE066] uppercase tracking-wider shrink-0">
+                  {lang("projects.usersLabel")}
+                </span>
+              </div>
+            )}
 
             <p className="text-base font-medium text-primary/90 dark:text-[#EDEAE2]/90">
               {selectedProject.description}
