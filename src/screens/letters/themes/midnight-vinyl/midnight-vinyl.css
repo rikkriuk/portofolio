@@ -1,0 +1,848 @@
+/* Theme 2: Midnight Vinyl & Gold Foil — Luxury Nocturnal Salon */
+
+.vinyl-stage {
+  --v-bg: #08090d;
+  --v-bg-glow: rgba(229, 195, 126, 0.11);
+  --v-card: #12131b;
+  --v-card-2: #181a25;
+  --v-ink: #f3ede2;
+  --v-muted: #aca18f;
+  --v-gold: #e5c37e;
+  --v-gold-soft: rgba(229, 195, 126, 0.24);
+  --v-copper: #c88d61;
+  --v-border: rgba(229, 195, 126, 0.22);
+  --v-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  --v-serif: "Cormorant Garamond", "Fraunces", Georgia, serif;
+  --v-body: "Fraunces", Georgia, serif;
+  --v-hand: "Caveat", cursive;
+  --v-sans: "Karla", -apple-system, sans-serif;
+
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: radial-gradient(circle at 75% 10%, var(--v-bg-glow), transparent 48%),
+    radial-gradient(circle at 18% 82%, rgba(200, 141, 97, 0.08), transparent 45%),
+    var(--v-bg);
+  color: var(--v-ink);
+  font-family: var(--v-sans);
+  line-height: 1.78;
+  overflow-x: hidden;
+  transition: background-color 0.85s ease, color 0.85s ease;
+}
+
+.vinyl-stage.study-mode {
+  --v-bg: #f5efe3;
+  --v-bg-glow: rgba(181, 134, 62, 0.12);
+  --v-card: #fffcf5;
+  --v-card-2: #faf4e8;
+  --v-ink: #241e17;
+  --v-muted: #766753;
+  --v-gold: #9d7432;
+  --v-gold-soft: rgba(157, 116, 50, 0.2);
+  --v-copper: #a8643c;
+  --v-border: rgba(157, 116, 50, 0.28);
+  --v-shadow: 0 18px 44px rgba(84, 62, 32, 0.1);
+}
+
+.vinyl-stage *,
+.vinyl-stage *::before,
+.vinyl-stage *::after {
+  box-sizing: border-box;
+}
+
+/* Subtle film grain + ambient vignette */
+.vinyl-stage .vinyl-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: repeating-radial-gradient(
+    circle at 0 0,
+    rgba(255, 255, 255, 0.45) 0,
+    rgba(255, 255, 255, 0.45) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.vinyl-stage.study-mode .vinyl-grain {
+  opacity: 0.025;
+}
+
+.vinyl-stage .vinyl-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  box-shadow: inset 0 0 150px rgba(0, 0, 0, 0.55);
+  transition: box-shadow 0.85s ease;
+}
+
+.vinyl-stage.study-mode .vinyl-vignette {
+  box-shadow: inset 0 0 130px rgba(96, 70, 38, 0.14);
+}
+
+/* Floating gold dust motes */
+.vinyl-stage .gold-motes {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vinyl-stage .gold-mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3cf 0%, var(--v-gold) 60%, transparent 100%);
+  box-shadow: 0 0 10px rgba(229, 195, 126, 0.45);
+  animation: vinyl-mote-rise linear infinite;
+}
+
+@keyframes vinyl-mote-rise {
+  0% {
+    transform: translateY(15vh) translateX(0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.72;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-108vh) translateX(24px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* Left progress brass filament */
+.vinyl-stage .vinyl-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: rgba(229, 195, 126, 0.12);
+  z-index: 18;
+}
+
+.vinyl-stage .vinyl-progress-fill {
+  width: 100%;
+  height: 0%;
+  background: linear-gradient(180deg, var(--v-copper), var(--v-gold));
+  box-shadow: 0 0 10px rgba(229, 195, 126, 0.6);
+  transition: height 0.08s linear;
+}
+
+/* Navigation & Mood Lamp Buttons */
+.vinyl-stage .vinyl-exit-btn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  left: 18px;
+  z-index: 20;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: rgba(18, 19, 27, 0.78);
+  backdrop-filter: blur(10px);
+  color: var(--v-muted);
+  font-family: var(--v-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+
+.vinyl-stage.study-mode .vinyl-exit-btn {
+  background: rgba(255, 252, 245, 0.85);
+}
+
+.vinyl-stage .vinyl-exit-btn:hover {
+  border-color: var(--v-gold);
+  color: var(--v-ink);
+}
+
+.vinyl-stage .lamp-toggle {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 16px);
+  right: 20px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  padding: 7px 14px 7px 10px;
+  background: rgba(18, 19, 27, 0.82);
+  backdrop-filter: blur(10px);
+  color: var(--v-ink);
+  font-family: var(--v-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+}
+
+.vinyl-stage.study-mode .lamp-toggle {
+  background: rgba(255, 252, 245, 0.9);
+  box-shadow: 0 6px 18px rgba(84, 62, 32, 0.12);
+}
+
+.vinyl-stage .lamp-toggle:hover {
+  border-color: var(--v-gold);
+  transform: translateY(-1px);
+}
+
+.vinyl-stage .lamp-orb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, #ffe59e 0%, var(--v-gold) 70%);
+  color: #16130d;
+  font-size: 0.75rem;
+  box-shadow: 0 0 14px rgba(229, 195, 126, 0.7);
+}
+
+.vinyl-stage .vinyl-main {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 11vh 24px 18vh;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.vinyl-stage .vinyl-main.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Editorial Turntable Hero */
+.vinyl-stage .vinyl-hero {
+  text-align: center;
+  padding-bottom: 6vh;
+  margin-bottom: 6vh;
+  border-bottom: 1px solid var(--v-border);
+  position: relative;
+}
+
+.vinyl-stage .vinyl-kicker-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.vinyl-stage .vinyl-hairline {
+  width: 36px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--v-gold), transparent);
+}
+
+.vinyl-stage .vinyl-kicker {
+  font-family: var(--v-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--v-gold);
+}
+
+.vinyl-stage .vinyl-title {
+  font-family: var(--v-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(2.4rem, 7.5vw, 3.85rem);
+  line-height: 1.15;
+  margin: 0 0 10px;
+  color: var(--v-ink);
+}
+
+.vinyl-stage .vinyl-title span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: vinyl-word-in 0.65s ease forwards;
+}
+
+@keyframes vinyl-word-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vinyl-stage .vinyl-dedication {
+  font-family: var(--v-sans);
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  margin: 4px 0 0;
+}
+
+.vinyl-stage .vinyl-centerpiece {
+  margin-top: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+/* Realistic Turntable Widget */
+.vinyl-stage .turntable-box {
+  position: relative;
+  width: 196px;
+  height: 164px;
+  border-radius: 16px;
+  border: 1px solid var(--v-border);
+  background: linear-gradient(145deg, rgba(28, 30, 42, 0.9), rgba(14, 15, 22, 0.96));
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(229, 195, 126, 0.2);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.vinyl-stage .turntable-box:hover {
+  transform: translateY(-2px);
+  border-color: var(--v-gold);
+}
+
+.vinyl-stage .vinyl-disc {
+  position: relative;
+  width: 134px;
+  height: 134px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(229, 195, 126, 0.08) 28%, transparent 29%),
+    repeating-radial-gradient(
+      circle,
+      #14151b 0px,
+      #14151b 2px,
+      #22242e 3px,
+      #111217 4px
+    );
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: vinyl-spin 6.5s linear infinite;
+  animation-play-state: paused;
+}
+
+.vinyl-stage .turntable-box.playing .vinyl-disc {
+  animation-play-state: running;
+}
+
+.vinyl-stage .vinyl-disc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    transparent 0deg,
+    rgba(255, 255, 255, 0.09) 35deg,
+    transparent 75deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.08) 215deg,
+    transparent 260deg
+  );
+  pointer-events: none;
+}
+
+@keyframes vinyl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-stage .vinyl-label {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f5dc9d, #cfa054 78%);
+  color: #19140c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  text-align: center;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.vinyl-stage .vinyl-label span {
+  font-family: var(--v-hand);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vinyl-stage .vinyl-spindle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #14151b;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+
+/* Articulated Tonearm */
+.vinyl-stage .tonearm {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f0d79a, #9e7840);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transform-origin: 12px 12px;
+  transform: rotate(0deg);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.vinyl-stage .tonearm::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  width: 3px;
+  height: 78px;
+  background: linear-gradient(180deg, #e7d19f, #9a7d4a);
+  border-radius: 3px;
+  transform-origin: top center;
+  transform: rotate(-8deg);
+}
+
+.vinyl-stage .tonearm::after {
+  content: "";
+  position: absolute;
+  top: 84px;
+  left: 17px;
+  width: 9px;
+  height: 14px;
+  background: #232530;
+  border: 1px solid #e5c37e;
+  border-radius: 2px;
+  transform: rotate(14deg);
+}
+
+.vinyl-stage .turntable-box.playing .tonearm {
+  transform: rotate(22deg);
+}
+
+.vinyl-stage .turntable-caption {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 237, 226, 0.55);
+}
+
+/* Gold Medallion Postmark */
+.vinyl-stage .gold-postmark {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  border: 1px solid var(--v-gold);
+  outline: 1px dashed var(--v-gold-soft);
+  outline-offset: -7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  transform: rotate(-6deg);
+  background: radial-gradient(circle, var(--v-gold-soft), transparent 72%);
+}
+
+.vinyl-stage .gold-postmark span {
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+
+.vinyl-stage .gold-postmark .big {
+  font-family: var(--v-serif);
+  font-style: italic;
+  font-size: 1.45rem;
+  color: var(--v-gold);
+  line-height: 1.15;
+  margin: 2px 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Chapter Editorial Cards */
+.vinyl-stage .vinyl-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 38px;
+}
+
+.vinyl-stage .vinyl-moment {
+  position: relative;
+  background: linear-gradient(160deg, var(--v-card) 0%, var(--v-card-2) 100%);
+  border: 1px solid var(--v-border);
+  border-radius: 8px;
+  padding: 32px 32px 30px;
+  box-shadow: var(--v-shadow);
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.85s ease, transform 0.85s ease, border-color 0.5s ease;
+}
+
+.vinyl-stage .vinyl-moment.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Gold corner filigree brackets */
+.vinyl-stage .vinyl-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--v-gold);
+  border-style: solid;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.vinyl-stage .vinyl-corner.tl {
+  top: 10px;
+  left: 10px;
+  border-width: 1px 0 0 1px;
+}
+.vinyl-stage .vinyl-corner.tr {
+  top: 10px;
+  right: 10px;
+  border-width: 1px 1px 0 0;
+}
+.vinyl-stage .vinyl-corner.bl {
+  bottom: 10px;
+  left: 10px;
+  border-width: 0 0 1px 1px;
+}
+.vinyl-stage .vinyl-corner.br {
+  bottom: 10px;
+  right: 10px;
+  border-width: 0 1px 1px 0;
+}
+
+.vinyl-stage .vinyl-chapter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.vinyl-stage .vinyl-chapter-num {
+  font-family: var(--v-serif);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--v-gold);
+  letter-spacing: 0.1em;
+}
+
+.vinyl-stage .vinyl-chapter-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--v-gold-soft), transparent);
+}
+
+.vinyl-stage .vinyl-time {
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--v-gold);
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  padding: 2px 11px;
+}
+
+.vinyl-stage .vinyl-archive-badge {
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  border: 1px dashed var(--v-border);
+  padding: 2px 8px;
+}
+
+.vinyl-stage .vinyl-moment p {
+  font-family: var(--v-body);
+  font-size: 1.07rem;
+  line-height: 1.85;
+  color: var(--v-ink);
+  margin: 0 0 18px;
+}
+
+.vinyl-stage .vinyl-moment p:last-of-type {
+  margin-bottom: 0;
+}
+
+.vinyl-stage .vinyl-moment p.greeting {
+  font-family: var(--v-serif);
+  font-style: italic;
+  font-size: 1.48rem;
+  color: var(--v-gold);
+  margin-bottom: 20px;
+}
+
+.vinyl-stage .ch {
+  opacity: 0;
+}
+
+.vinyl-stage .ch.seen {
+  opacity: 1;
+  transition: opacity 0.12s ease-out;
+}
+
+/* Amber gold highlight wash */
+.vinyl-stage .vinyl-uline {
+  background: linear-gradient(
+    90deg,
+    rgba(229, 195, 126, 0.22),
+    rgba(200, 141, 97, 0.24)
+  );
+  border-bottom: 1.5px solid var(--v-gold);
+  padding: 1px 4px 2px;
+  border-radius: 3px;
+}
+
+.vinyl-stage .vinyl-moment.closing {
+  text-align: center;
+  background: radial-gradient(circle at top center, var(--v-gold-soft), transparent 65%),
+    linear-gradient(160deg, var(--v-card) 0%, var(--v-card-2) 100%);
+}
+
+.vinyl-stage .vinyl-sign-divider {
+  margin: 24px auto 12px;
+  color: var(--v-gold);
+  font-size: 0.78rem;
+  letter-spacing: 0.4em;
+  opacity: 0.75;
+}
+
+.vinyl-stage .vinyl-sign {
+  font-family: var(--v-hand);
+  font-size: 2.35rem;
+  color: var(--v-gold);
+  margin-top: 4px;
+}
+
+/* Skip Typing Glass Pill */
+.vinyl-stage .vinyl-skip-btn {
+  position: fixed;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  z-index: 24;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  padding: 6px 16px;
+  background: rgba(18, 19, 27, 0.88);
+  backdrop-filter: blur(8px);
+  color: var(--v-gold);
+  font-family: var(--v-sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.vinyl-stage.study-mode .vinyl-skip-btn {
+  background: rgba(255, 252, 245, 0.94);
+}
+
+/* Embossed Gold Wax Seal Outro */
+.vinyl-stage .vinyl-outro {
+  text-align: center;
+  padding: 9vh 0 2vh;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.vinyl-stage .vinyl-outro.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.vinyl-stage .wax-seal {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #f7df9d 0%, #c89746 58%, #855e24 100%);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.48),
+    inset 0 0 0 4px rgba(255, 244, 210, 0.25),
+    inset 0 -4px 10px rgba(48, 30, 8, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2c1e0b;
+  font-family: var(--v-serif);
+  font-style: italic;
+  font-size: 2rem;
+  font-weight: 600;
+  transform: scale(0.85);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vinyl-stage .vinyl-outro.visible .wax-seal {
+  transform: scale(1) rotate(-5deg);
+}
+
+.vinyl-stage .vinyl-outro p {
+  font-family: var(--v-serif);
+  font-style: italic;
+  font-size: 1.18rem;
+  color: var(--v-muted);
+  margin: 0;
+}
+
+/* Floating Frosted Audio Dock */
+.vinyl-stage .vinyl-player {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px 8px 9px;
+  border-radius: 999px;
+  background: rgba(18, 19, 27, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--v-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  max-width: 90vw;
+}
+
+.vinyl-stage.study-mode .vinyl-player {
+  background: rgba(255, 252, 245, 0.92);
+  box-shadow: 0 10px 26px rgba(84, 62, 32, 0.16);
+}
+
+.vinyl-stage .vinyl-play-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #f3d796, #c69141);
+  color: #16120b;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  transition: transform 0.2s ease;
+}
+
+.vinyl-stage .vinyl-play-btn:hover {
+  transform: scale(1.06);
+}
+
+.vinyl-stage .vinyl-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 16px;
+}
+
+.vinyl-stage .vinyl-eq span {
+  width: 2.5px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--v-gold);
+  animation: vinyl-eq 0.95s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.vinyl-stage .vinyl-eq span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.vinyl-stage .vinyl-eq span:nth-child(3) {
+  animation-delay: 0.34s;
+}
+.vinyl-stage .vinyl-eq span:nth-child(4) {
+  animation-delay: 0.48s;
+}
+
+.vinyl-stage .vinyl-player.playing .vinyl-eq span {
+  animation-play-state: running;
+}
+
+@keyframes vinyl-eq {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 16px;
+  }
+}
+
+.vinyl-stage .vinyl-track-meta {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: var(--v-muted);
+}
+
+.vinyl-stage .vinyl-track-meta b {
+  display: block;
+  color: var(--v-ink);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 560px) {
+  .vinyl-stage .vinyl-main {
+    padding: 9vh 16px 15vh;
+  }
+  .vinyl-stage .vinyl-moment {
+    padding: 24px 20px;
+  }
+  .vinyl-stage .vinyl-moment p {
+    font-size: 0.98rem;
+  }
+  .vinyl-stage .lamp-toggle span.lamp-label {
+    display: none;
+  }
+  .vinyl-stage .lamp-toggle {
+    padding: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-stage .gold-mote,
+  .vinyl-stage .vinyl-disc {
+    animation: none;
+  }
+}

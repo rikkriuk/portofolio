@@ -34,6 +34,8 @@ export const enCommon = {
     crack: "CRACK!!",
     roleLine: "",
     copyright: "",
+    lettersAria: "Open latters",
+    lettersTitle: "Latters",
   },
   resume: {
     badge: "RESUME // CV PREVIEW",

@@ -12,6 +12,12 @@ import { useTheme } from "./theme";
 import { usePortfolioContent } from "./content/PortfolioContentContext";
 
 const Character = lazy(() => import("./components/Character"));
+const LettersScreen = lazy(() => import("./screens/letters/LettersScreen"));
+
+function isLettersRoute(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, "").toLowerCase();
+  return normalized === "/latters" || normalized === "/letters";
+}
 
 const App = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -21,6 +27,9 @@ const App = () => {
   const [visibleDots, setVisibleDots] = useState(1);
   const [introElapsed, setIntroElapsed] = useState(false);
   const [loaderDismissed, setLoaderDismissed] = useState(false);
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== "undefined" ? window.location.pathname : "/",
+  );
   const { locale, lang } = useLang();
   const { cms, loading, error, reload } = usePortfolioContent();
   useTheme();
@@ -28,6 +37,26 @@ const App = () => {
   useEffect(() => installActionSoundEffects(), []);
 
   useEffect(() => {
+    const onPopState = () => {
+      setPathname(window.location.pathname);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigateTo = (targetPath: string) => {
+    if (typeof window === "undefined") return;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, "", targetPath);
+    }
+    setPathname(targetPath);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  };
+
+  const inLettersRoute = isLettersRoute(pathname);
+
+  useEffect(() => {
+    if (inLettersRoute) return;
     const title = lang("title");
     const description = lang("metaDescription");
     document.title = title;
@@ -45,7 +74,7 @@ const App = () => {
     setMetaContent('meta[property="og:locale"]', locale === "id" ? "id_ID" : "en_US");
     setMetaContent('meta[name="twitter:title"]', title);
     setMetaContent('meta[name="twitter:description"]', description);
-  }, [locale, lang]);
+  }, [locale, lang, inLettersRoute]);
 
   useEffect(() => {
     const prefersReducedMotion =
@@ -101,6 +130,14 @@ const App = () => {
     reload();
   };
 
+  if (inLettersRoute) {
+    return (
+      <Suspense fallback={null}>
+        <LettersScreen onBack={() => navigateTo("/")} />
+      </Suspense>
+    );
+  }
+
   if (hasFatalError) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-[#FAF7F2] dark:bg-[#1F222A] text-primary dark:text-[#EDEAE2]">
@@ -155,7 +192,7 @@ const App = () => {
             <HomePage onOpenResume={() => setIsResumeOpen(true)} />
           </main>
 
-          <AppFooter />
+          <AppFooter onOpenLetters={() => navigateTo("/latters")} />
 
           <ScrollToTopButton hidden={isSidebarOpen || isResumeOpen} />
         </>
