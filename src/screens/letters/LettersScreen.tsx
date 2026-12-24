@@ -1,6 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import AppButton from "../../components/AppButton";
 import {
+  PortfolioTelemetryType,
+  trackPortfolioEvent,
+} from "../../helpers/telemetry";
+import {
+  LetterTheme,
   fetchPrivateLetterContent,
   type LetterContentResponse,
 } from "./api/letterApi";
@@ -34,7 +39,14 @@ const LettersScreen = ({ onBack }: LettersScreenProps) => {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
 
-  // Save portfolio metadata on mount & restore on unmount; show neutral "Latters..." while locked
+  useEffect(() => {
+    trackPortfolioEvent(PortfolioTelemetryType.LETTERS_PAGE_VIEW, {
+      path: window.location.pathname,
+      referrer: document.referrer,
+    });
+  }, []);
+
+  // Save portfolio metadata on mount & restore on unmount; show neutral "Surat" while locked
   // and switch to "Untuk {Nama}" only after verified decryption
   useEffect(() => {
     const prevTitle = document.title;
@@ -52,8 +64,8 @@ const LettersScreen = ({ onBack }: LettersScreenProps) => {
     const pageTitle = letter
       ? letter.recipientName?.trim()
         ? `Untuk ${letter.recipientName.trim()}`
-        : letter.title?.trim() || "Latters..."
-      : "Latters...";
+        : letter.title?.trim() || "Surat"
+      : "Surat";
 
     document.title = pageTitle;
     setMeta('meta[name="title"]', pageTitle);
@@ -123,12 +135,12 @@ const LettersScreen = ({ onBack }: LettersScreenProps) => {
   }
 
   if (letter && token) {
-    const activeTheme = letter.theme || "rose-moon";
+    const activeTheme = letter.theme || LetterTheme.ROSE_MOON;
     return (
       <Suspense fallback={null}>
-        {activeTheme === "midnight-vinyl" ? (
+        {activeTheme === LetterTheme.MIDNIGHT_VINYL ? (
           <MidnightVinylView letter={letter} token={token} onExit={onBack} />
-        ) : activeTheme === "botanical-atelier" ? (
+        ) : activeTheme === LetterTheme.BOTANICAL_ATELIER ? (
           <BotanicalAtelierView letter={letter} token={token} onExit={onBack} />
         ) : (
           <RoseMoonView letter={letter} token={token} onExit={onBack} />

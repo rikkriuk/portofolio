@@ -1,10 +1,14 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
 import AppButton from "./AppButton";
 import Badge from "./Badge";
 import ModalShell from "./ModalShell";
 import { resolveApiBase } from "../content/apiBase";
 import { resolveResumeLinks } from "../helpers/resumeUrl";
+import {
+  PortfolioTelemetryType,
+  trackPortfolioEvent,
+} from "../helpers/telemetry";
 import { useLang } from "../lang";
 import { usePortfolioContent } from "../content/PortfolioContentContext";
 
@@ -42,6 +46,13 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
     : resumeLinks?.downloadUrl || "";
   const headerBadge = locale === "id" ? "RESUME // PRATINJAU CV" : "RESUME // CV PREVIEW";
   const fitLabel = locale === "id" ? "PAS" : "FIT";
+
+  useEffect(() => {
+    trackPortfolioEvent(PortfolioTelemetryType.RESUME_VIEW, {
+      path: "/#resume",
+      lang: locale,
+    });
+  }, [locale]);
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -237,6 +248,12 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
               download={safePdfFileName}
               target={apiBase ? undefined : "_blank"}
               rel={apiBase ? "noopener noreferrer" : "noreferrer"}
+              onClick={() =>
+                trackPortfolioEvent(PortfolioTelemetryType.RESUME_DOWNLOAD, {
+                  path: "/#resume",
+                  lang: locale,
+                })
+              }
               className="py-1.5! px-2.5! sm:py-2! sm:px-4!"
             />
           </div>

@@ -1,6 +1,12 @@
 import { resolveApiBase } from "../../../content/apiBase";
 
-export type LetterTheme = "rose-moon" | "midnight-vinyl" | "botanical-atelier";
+export const LetterTheme = {
+  ROSE_MOON: "rose-moon",
+  MIDNIGHT_VINYL: "midnight-vinyl",
+  BOTANICAL_ATELIER: "botanical-atelier",
+} as const;
+
+export type LetterTheme = (typeof LetterTheme)[keyof typeof LetterTheme];
 
 export interface LetterPostmark {
   top: string;

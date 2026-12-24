@@ -37,8 +37,8 @@ export const idCommon: DeepWidenStrings<typeof enCommon> = {
     crack: "RETAK!!",
     roleLine: "",
     copyright: "",
-    lettersAria: "Buka latters",
-    lettersTitle: "Latters",
+    lettersAria: "Buka surat",
+    lettersTitle: "Surat",
   },
   resume: {
     badge: "RESUME // PRATINJAU CV",

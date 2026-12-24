@@ -7,6 +7,10 @@ import LoadingScreen from "./components/LoadingScreen";
 import ResumeModal from "./components/ResumeModal";
 import ScrollToTopButton from "./components/ScrollToTopButton";
 import { installActionSoundEffects } from "./helpers/soundFx";
+import {
+  PortfolioTelemetryType,
+  trackPortfolioEvent,
+} from "./helpers/telemetry";
 import { useLang } from "./lang";
 import { useTheme } from "./theme";
 import { usePortfolioContent } from "./content/PortfolioContentContext";
@@ -56,16 +60,27 @@ const App = () => {
   const inLettersRoute = isLettersRoute(pathname);
 
   useEffect(() => {
-    if (inLettersRoute) return;
-    const title = lang("title");
-    const description = lang("metaDescription");
-    document.title = title;
-    document.documentElement.lang = locale;
-
     const setMetaContent = (selector: string, content: string) => {
       const el = document.querySelector<HTMLMetaElement>(selector);
       if (el) el.content = content;
     };
+
+    if (inLettersRoute) {
+      document.title = "Surat";
+      setMetaContent('meta[name="title"]', "Surat");
+      setMetaContent('meta[name="description"]', "");
+      setMetaContent('meta[property="og:title"]', "Surat");
+      setMetaContent('meta[property="og:description"]', "");
+      setMetaContent('meta[name="twitter:title"]', "Surat");
+      setMetaContent('meta[name="twitter:description"]', "");
+      setMetaContent('meta[name="robots"]', "noindex, nofollow");
+      return;
+    }
+
+    const title = lang("title");
+    const description = lang("metaDescription");
+    document.title = title;
+    document.documentElement.lang = locale;
 
     setMetaContent('meta[name="title"]', title);
     setMetaContent('meta[name="description"]', description);
@@ -74,6 +89,10 @@ const App = () => {
     setMetaContent('meta[property="og:locale"]', locale === "id" ? "id_ID" : "en_US");
     setMetaContent('meta[name="twitter:title"]', title);
     setMetaContent('meta[name="twitter:description"]', description);
+    setMetaContent(
+      'meta[name="robots"]',
+      "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    );
   }, [locale, lang, inLettersRoute]);
 
   useEffect(() => {
@@ -129,6 +148,15 @@ const App = () => {
     setLoaderCycle((c) => c + 1);
     reload();
   };
+
+  useEffect(() => {
+    if (!siteReady || inLettersRoute) return;
+    trackPortfolioEvent(PortfolioTelemetryType.PORTFOLIO_VIEW, {
+      path: "/",
+      referrer: document.referrer,
+      lang: locale,
+    });
+  }, [siteReady, inLettersRoute, locale]);
 
   if (inLettersRoute) {
     return (
