@@ -21,6 +21,7 @@ import {
   MAX_JUMP_UP_Y,
   ROCKET_ASCENT_SPEED,
   ROPE_LENGTH,
+  type CharacterBannerTone,
   type CharacterMode,
   type DragBridge,
   type IdleVariant,
@@ -32,6 +33,8 @@ type MountCharacterEngineParams = {
   grabHandleEl: HTMLDivElement | null;
   bubbleEl: HTMLDivElement | null;
   dragBridgeRef: { current: DragBridge | null };
+  bannerText?: string;
+  bannerTone?: CharacterBannerTone;
 };
 
 export function mountCharacterEngine({
@@ -39,6 +42,8 @@ export function mountCharacterEngine({
   grabHandleEl,
   bubbleEl,
   dragBridgeRef,
+  bannerText,
+  bannerTone,
 }: MountCharacterEngineParams): () => void {
   const prefersReducedMotion =
     typeof window !== "undefined" &&
@@ -86,7 +91,7 @@ export function mountCharacterEngine({
   rimLight.position.set(-160, 120, -80);
   scene.add(rimLight);
 
-  const riki = buildMiniRiki();
+  const riki = buildMiniRiki({ bannerText, bannerTone });
   riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
   scene.add(riki.root);
 
@@ -2786,7 +2791,8 @@ export function mountCharacterEngine({
       if (showBubble) {
         const yHeadOff =
           mode === "DIZZY_STUNNED" || mode === "AWKWARD_LANDING" ? 40 : 58;
-        const clampedBubbleX = Math.max(66, Math.min(width - 66, screenX));
+        const rawBubbleX = riki.placard ? screenX - 20 : screenX;
+        const clampedBubbleX = Math.max(66, Math.min(width - 66, rawBubbleX));
         const bubbleY = isFixedOverlayMode
           ? Math.max(46, screenY - yHeadOff)
           : Math.max(curScrollY + 46, docY - yHeadOff);
@@ -2847,6 +2853,7 @@ export function mountCharacterEngine({
     if (slicedBannerEl) delete slicedBannerEl.dataset.sliced;
     if (brokenFooterEl) delete brokenFooterEl.dataset.broken;
     riki.shirtLogoTex.dispose();
+    riki.placard?.dispose();
     particles.forEach((p) => {
       scene.remove(p.mesh);
       p.mesh.geometry.dispose();

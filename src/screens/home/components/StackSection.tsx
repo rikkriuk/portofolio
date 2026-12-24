@@ -7,11 +7,13 @@ import {
   Sparkles,
   Users,
   Workflow,
+  Wrench,
 } from "lucide-react";
 import AppButton from "../../../components/AppButton";
 import { useLang } from "../../../lang";
 import { useRevealScope } from "../../../hooks/useRevealScope";
 import { usePortfolioContent } from "../../../content/PortfolioContentContext";
+import { needsDarkIconInvert } from "../../../helpers/skillIcon";
 
 const SOFT_SKILL_STYLES = [
   { icon: Users, bg: "bg-[#FFE066] dark:bg-[#362F21] dark:text-[#FDE68A]" },
@@ -72,6 +74,15 @@ const StackSection = () => {
         .filter((s) => s.showInArena && Boolean(s.iconUrl))
         .map((s) => ({ name: s.name, icon: s.iconUrl as string })),
     [cmsTechSkills],
+  );
+
+  const cmsToolSkills = cms?.toolSkills;
+  const toolSkills = useMemo(
+    () =>
+      (cmsToolSkills ?? [])
+        .filter((s) => Boolean(s.iconUrl))
+        .map((s) => ({ id: s.id, name: s.name, icon: s.iconUrl as string })),
+    [cmsToolSkills],
   );
 
   const cmsSoftSkills = cms?.softSkills;
@@ -483,76 +494,116 @@ const StackSection = () => {
         <div
           data-reveal=""
           style={{ "--reveal-delay": "60ms" } as CSSProperties}
-          className="space-y-4"
+          className="space-y-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="font-mono-brutal text-sm font-extrabold uppercase tracking-wider px-3 py-1 bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] border-2 border-primary inline-block">
-              {lang("stack.techHeading")}
-            </h3>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-mono-brutal text-sm font-extrabold uppercase tracking-wider px-3 py-1 bg-tertiary dark:bg-[#DFBE4C] text-[#18181B] border-2 border-primary inline-block">
+                {lang("stack.techHeading")}
+              </h3>
 
-            <div className="flex items-center gap-2">
-              <AppButton
-                label={
-                  <span className="flex items-center gap-1 text-[11px]">
-                    <Sparkles size={13} /> {lang("stack.scatter")}
-                  </span>
-                }
-                type="tertiary"
-                onClick={scatterAll}
-                className="py-1.5! px-3!"
-              />
-              <AppButton
-                label={
-                  <span className="flex items-center gap-1 text-[11px]">
-                    <RotateCcw size={13} /> {lang("stack.reset")}
-                  </span>
-                }
-                onClick={resetPositions}
-                className="py-1.5! px-3! bg-white! dark:bg-[#2A2E39]! dark:text-[#EDEAE2]!"
-              />
+              <div className="flex items-center gap-2">
+                <AppButton
+                  label={
+                    <span className="flex items-center gap-1 text-[11px]">
+                      <Sparkles size={13} /> {lang("stack.scatter")}
+                    </span>
+                  }
+                  type="tertiary"
+                  onClick={scatterAll}
+                  className="py-1.5! px-3!"
+                />
+                <AppButton
+                  label={
+                    <span className="flex items-center gap-1 text-[11px]">
+                      <RotateCcw size={13} /> {lang("stack.reset")}
+                    </span>
+                  }
+                  onClick={resetPositions}
+                  className="py-1.5! px-3! bg-white! dark:bg-[#2A2E39]! dark:text-[#EDEAE2]!"
+                />
+              </div>
+            </div>
+
+            {/* Open Physics Playground (No individual cards or meters) */}
+            <div
+              ref={arenaRef}
+              data-platform="stack-arena"
+              className="relative w-full h-[450px] sm:h-[430px] border-[3px] border-dashed border-primary/45 dark:border-[#4A5066] bg-[#F5EFE6]/50 dark:bg-[#262A35] overflow-hidden select-none"
+            >
+              {techSkills.map((tech, idx) => {
+                const needsInvert = needsDarkIconInvert(tech.name, tech.icon);
+                return (
+                  <div
+                    key={tech.name}
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
+                    onPointerDown={(e) => handlePointerDown(idx, e)}
+                    onPointerMove={(e) => handlePointerMove(idx, e)}
+                    onPointerUp={(e) => handlePointerUp(idx, e)}
+                    onPointerCancel={(e) => handlePointerUp(idx, e)}
+                    style={{ width: ITEM_W, height: ITEM_H }}
+                    className="absolute top-0 left-0 flex flex-col items-center justify-center text-center gap-1.5 cursor-grab active:cursor-grabbing touch-none will-change-transform"
+                  >
+                    <img
+                      src={tech.icon}
+                      alt={tech.name}
+                      draggable={false}
+                      className={`w-12 h-12 sm:w-13 sm:h-13 object-contain pointer-events-none drop-shadow-[3px_3px_0_rgba(24,24,27,0.22)] ${
+                        needsInvert ? "dark:invert" : "stack-tech-icon"
+                      }`}
+                    />
+                    <span className="font-mono-brutal font-extrabold text-[10px] sm:text-[11px] leading-tight text-primary dark:text-[#EDEAE2] pointer-events-none">
+                      {tech.name}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Open Physics Playground (No individual cards or meters) */}
-          <div
-            ref={arenaRef}
-            data-platform="stack-arena"
-            className="relative w-full h-[450px] sm:h-[430px] border-[3px] border-dashed border-primary/45 dark:border-[#4A5066] bg-[#F5EFE6]/50 dark:bg-[#262A35] overflow-hidden select-none"
-          >
-            {techSkills.map((tech, idx) => {
-              const needsInvert =
-                tech.name.toUpperCase().includes("REMIX") ||
-                tech.name.toUpperCase().includes("NEXT") ||
-                tech.icon.endsWith("remix.svg") ||
-                tech.icon.endsWith("nextjs.svg");
-              return (
-                <div
-                  key={tech.name}
-                  ref={(el) => {
-                    itemRefs.current[idx] = el;
-                  }}
-                  onPointerDown={(e) => handlePointerDown(idx, e)}
-                  onPointerMove={(e) => handlePointerMove(idx, e)}
-                  onPointerUp={(e) => handlePointerUp(idx, e)}
-                  onPointerCancel={(e) => handlePointerUp(idx, e)}
-                  style={{ width: ITEM_W, height: ITEM_H }}
-                  className="absolute top-0 left-0 flex flex-col items-center justify-center text-center gap-1.5 cursor-grab active:cursor-grabbing touch-none will-change-transform"
-                >
-                  <img
-                    src={tech.icon}
-                    alt={tech.name}
-                    draggable={false}
-                    className={`w-12 h-12 sm:w-13 sm:h-13 object-contain pointer-events-none drop-shadow-[3px_3px_0_rgba(24,24,27,0.22)] ${
-                      needsInvert ? "dark:invert" : "stack-tech-icon"
-                    }`}
-                  />
-                  <span className="font-mono-brutal font-extrabold text-[10px] sm:text-[11px] leading-tight text-primary dark:text-[#EDEAE2] pointer-events-none">
-                    {tech.name}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          {toolSkills.length > 0 && (
+            <div className="pt-2 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-mono-brutal text-sm font-extrabold uppercase tracking-wider px-3 py-1 bg-[#A5D8FF] dark:bg-[#21303E] text-[#18181B] dark:text-[#93C5FD] border-2 border-primary inline-flex items-center gap-2">
+                  <Wrench size={14} strokeWidth={2.5} />
+                  <span>{lang("stack.toolsHeading")}</span>
+                </h3>
+                <span className="font-mono-brutal text-[11px] font-bold text-primary/65 dark:text-[#EDEAE2]/65">
+                  {toolSkills.length} TOOLS
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {toolSkills.map((tool) => {
+                  const needsInvert = needsDarkIconInvert(tool.name, tool.icon);
+                  return (
+                    <div
+                      key={tool.id}
+                      data-platform="tool-card"
+                      data-sound="card"
+                      className="group bg-white dark:bg-[#2A2E39] border-[3px] border-primary px-3 py-2.5 shadow-[4px_4px_0_0_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#18181B] hover:bg-[#FFF9DB] dark:hover:bg-[#323746] transition-all flex items-center gap-2.5 select-none"
+                    >
+                      <div className="w-8 h-8 shrink-0 flex items-center justify-center bg-[#FAF7F2] dark:bg-[#1F222A] border-2 border-primary p-1 group-hover:-rotate-3 transition-transform">
+                        <img
+                          src={tool.icon}
+                          alt={tool.name}
+                          draggable={false}
+                          className={`w-full h-full object-contain pointer-events-none ${
+                            needsInvert ? "dark:invert" : ""
+                          }`}
+                        />
+                      </div>
+                      <span className="font-mono-brutal font-extrabold text-[11px] leading-tight text-primary dark:text-[#EDEAE2] truncate">
+                        {tool.name}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Soft Skills & Languages */}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { mountCharacterEngine } from "./engine";
 import type { CharacterProps, DragBridge } from "./types";
 
-const Character = ({ enabled }: CharacterProps) => {
+const Character = ({ enabled, bannerText, bannerTone }: CharacterProps) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const grabHandleRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -18,8 +18,10 @@ const Character = ({ enabled }: CharacterProps) => {
       grabHandleEl: grabHandleRef.current,
       bubbleEl: bubbleRef.current,
       dragBridgeRef,
+      bannerText,
+      bannerTone,
     });
-  }, [enabled]);
+  }, [enabled, bannerText, bannerTone]);
 
   if (!enabled) return null;
 

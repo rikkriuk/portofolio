@@ -1,7 +1,18 @@
 import type * as THREE from "three";
 
+export type CharacterBannerTone = "greet" | "alert";
+
 export type CharacterProps = {
   enabled: boolean;
+  bannerText?: string;
+  bannerTone?: CharacterBannerTone;
+};
+
+export type RikiPlacard = {
+  group: THREE.Group;
+  texture: THREE.CanvasTexture;
+  applyTheme: (dark: boolean) => void;
+  dispose: () => void;
 };
 
 export type CharacterMode =
@@ -81,6 +92,7 @@ export type RikiRig = {
   dizzyGroup: THREE.Group;
   shirtLogoTex: THREE.CanvasTexture;
   energyBlade: THREE.Group;
+  placard: RikiPlacard | null;
   shadow: THREE.Mesh;
   applyTheme: (dark: boolean) => void;
 };

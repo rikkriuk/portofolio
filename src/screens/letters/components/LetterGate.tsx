@@ -7,9 +7,16 @@ import { verifyLetterAccess } from "../api/letterApi";
 interface LetterGateProps {
   onVerified: (token: string) => void;
   onBack: () => void;
+  is3DEnabled?: boolean;
+  onToggle3D?: () => void;
 }
 
-const LetterGate = ({ onVerified, onBack }: LetterGateProps) => {
+const LetterGate = ({
+  onVerified,
+  onBack,
+  is3DEnabled = true,
+  onToggle3D,
+}: LetterGateProps) => {
   const { theme, toggleTheme } = useTheme();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -88,26 +95,50 @@ const LetterGate = ({ onVerified, onBack }: LetterGateProps) => {
           onClick={onBack}
         />
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          data-sound="toggle"
-          aria-label={theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
-          className="inline-flex items-center justify-center w-10 h-10 border-[3px] border-primary bg-[#F3EFE6] dark:bg-[#2E3340] shadow-[4px_4px_0_0_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#18181B] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer"
-        >
-          {theme === "dark" ? (
-            <Sun className="w-4 h-4 text-[#FFE066]" />
-          ) : (
-            <Moon className="w-4 h-4" />
+        <div className="flex items-center gap-2.5">
+          {onToggle3D && (
+            <button
+              type="button"
+              onClick={onToggle3D}
+              data-sound="toggle"
+              aria-label={is3DEnabled ? "Nonaktifkan karakter 3D" : "Aktifkan karakter 3D"}
+              className={`inline-flex items-center justify-center px-3 h-10 border-[3px] border-primary font-mono-brutal text-xs font-extrabold shadow-[4px_4px_0_0_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#18181B] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer ${
+                is3DEnabled
+                  ? "bg-[#B2F2BB] text-[#18181B]"
+                  : "bg-[#F3EFE6] dark:bg-[#2E3340] text-primary dark:text-[#EDEAE2]"
+              }`}
+            >
+              {is3DEnabled ? "3D" : "3D OFF"}
+            </button>
           )}
-        </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            data-sound="toggle"
+            aria-label={theme === "dark" ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+            className="inline-flex items-center justify-center w-10 h-10 border-[3px] border-primary bg-[#F3EFE6] dark:bg-[#2E3340] shadow-[4px_4px_0_0_#18181B] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#18181B] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer"
+          >
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4 text-[#FFE066]" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Center Brutalist Card */}
-      <div className="my-auto py-8 flex justify-center">
-        <div className="w-full max-w-md border-4 border-primary bg-white dark:bg-[#2A2E39] shadow-[10px_10px_0_0_#18181B] p-6 md:p-8 space-y-6">
+      <main className="my-auto py-8 flex justify-center">
+        <div
+          data-platform="letter-gate-card"
+          className="w-full max-w-md border-4 border-primary bg-white dark:bg-[#2A2E39] shadow-[10px_10px_0_0_#18181B] p-6 md:p-8 space-y-6"
+        >
           <div className="flex items-center justify-end gap-2">
-            <span className="inline-flex items-center gap-1 font-mono-brutal text-[11px] font-bold px-2.5 py-0.5 bg-tertiary text-[#18181B] border-2 border-primary">
+            <span
+              data-platform="inner-pill"
+              data-inner="true"
+              className="inline-flex items-center gap-1 font-mono-brutal text-[11px] font-bold px-2.5 py-0.5 bg-tertiary text-[#18181B] border-2 border-primary"
+            >
               <Lock className="w-3 h-3" /> 2-STEP
             </span>
           </div>
@@ -118,29 +149,41 @@ const LetterGate = ({ onVerified, onBack }: LetterGateProps) => {
                 <MailOpen className="w-7 h-7" strokeWidth={2.4} />
               </div>
               <div className="space-y-1">
-                <h1 className="text-2xl font-extrabold tracking-tight">
+                <h1
+                  data-platform="inner-text"
+                  data-inner="true"
+                  data-text-contour="true"
+                  className="text-2xl font-extrabold tracking-tight inline-block"
+                >
                   Akses Terverifikasi
                 </h1>
                 <p className="font-mono-brutal text-xs opacity-75">
                   Klik tombol di bawah untuk melanjutkan.
                 </p>
               </div>
-              <AppButton
-                label={
-                  <span className="inline-flex items-center gap-2 font-mono-brutal">
-                    <MailOpen className="w-4 h-4" /> BUKA SEKARANG
-                  </span>
-                }
-                type="secondary"
-                sound="card"
-                className="w-full"
-                onClick={() => onVerified(token)}
-              />
+              <div data-platform="inner-btn" data-inner="true">
+                <AppButton
+                  label={
+                    <span className="inline-flex items-center gap-2 font-mono-brutal">
+                      <MailOpen className="w-4 h-4" /> BUKA SEKARANG
+                    </span>
+                  }
+                  type="secondary"
+                  sound="card"
+                  className="w-full"
+                  onClick={() => onVerified(token)}
+                />
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-1">
-                <h1 className="text-2xl font-extrabold tracking-tight">
+                <h1
+                  data-platform="inner-text"
+                  data-inner="true"
+                  data-text-contour="true"
+                  className="text-2xl font-extrabold tracking-tight inline-block"
+                >
                   {nameConfirmed ? "PIN Diperlukan" : "Konfirmasi Identitas"}
                 </h1>
                 <p className="font-mono-brutal text-xs opacity-75">
@@ -222,30 +265,35 @@ const LetterGate = ({ onVerified, onBack }: LetterGateProps) => {
                 </div>
               )}
 
-              <AppButton
-                label={
-                  loading
-                    ? "MEMERIKSA..."
-                    : nameConfirmed
-                      ? "VERIFIKASI PIN →"
-                      : "LANJUTKAN →"
-                }
-                type="secondary"
-                buttonType="submit"
-                disabled={loading}
-                className="w-full"
-              />
+              <div data-platform="inner-btn" data-inner="true">
+                <AppButton
+                  label={
+                    loading
+                      ? "MEMERIKSA..."
+                      : nameConfirmed
+                        ? "VERIFIKASI PIN →"
+                        : "LANJUTKAN →"
+                  }
+                  type="secondary"
+                  buttonType="submit"
+                  disabled={loading}
+                  className="w-full"
+                />
+              </div>
             </form>
           )}
         </div>
-      </div>
+      </main>
 
       {/* Footer note */}
-      <div className="max-w-3xl w-full mx-auto text-center">
+      <footer
+        data-platform="footer"
+        className="max-w-3xl w-full mx-auto text-center py-1"
+      >
         <p className="font-mono-brutal text-[11px] font-bold opacity-60">
           RIKKRIUK.DEV
         </p>
-      </div>
+      </footer>
     </div>
   );
 };

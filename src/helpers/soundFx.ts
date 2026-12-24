@@ -44,17 +44,21 @@ const ACTION_SELECTOR = 'button, a[href], [role="button"], [data-sound]';
 const PLAY_THROTTLE_MS = 28;
 const SOUND_STORAGE_KEY = "portfolio_sound_v1";
 
-function readInitialSoundEnabled(): boolean {
-  if (typeof window === "undefined") return true;
+let soundEnabled = true;
+const soundListeners = new Set<() => void>();
+
+export function hydrateSoundPreference(): void {
+  if (typeof window === "undefined") return;
   try {
-    return window.localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
+    const resolved = window.localStorage.getItem(SOUND_STORAGE_KEY) !== "false";
+    if (resolved !== soundEnabled) {
+      soundEnabled = resolved;
+      notifySoundChange();
+    }
   } catch {
-    return true;
+    // Ignore storage errors
   }
 }
-
-let soundEnabled = readInitialSoundEnabled();
-const soundListeners = new Set<() => void>();
 
 function notifySoundChange(): void {
   soundListeners.forEach((cb) => cb());

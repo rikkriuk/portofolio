@@ -37,7 +37,7 @@ export interface CmsSiteProfile {
 
 export interface CmsSkill {
   id: string;
-  kind: "TECH" | "SOFT";
+  kind: "TECH" | "SOFT" | "TOOL";
   name: string;
   iconUrl?: string | null;
   iconKey?: string | null;
@@ -143,6 +143,7 @@ export interface CmsCertificate {
 export interface PortfolioPublicPayload {
   profile: CmsSiteProfile | null;
   techSkills: CmsSkill[];
+  toolSkills?: CmsSkill[];
   softSkills: CmsSkill[];
   projects: CmsProject[];
   experiences: CmsExperience[];

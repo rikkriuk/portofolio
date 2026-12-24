@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Download, ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Download, ExternalLink, Loader2, Minus, Plus, RotateCcw, X } from "lucide-react";
 import AppButton from "./AppButton";
 import Badge from "./Badge";
 import ModalShell from "./ModalShell";
@@ -9,6 +9,7 @@ import {
   PortfolioTelemetryType,
   trackPortfolioEvent,
 } from "../helpers/telemetry";
+import { showToast } from "../helpers/toast";
 import { useLang } from "../lang";
 import { usePortfolioContent } from "../content/PortfolioContentContext";
 
@@ -33,6 +34,7 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
   const [containerWidth, setContainerWidth] = useState(0);
   const [manualScale, setManualScale] = useState<number | null>(null);
   const [isFrameLoaded, setIsFrameLoaded] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const apiBase = resolveApiBase();
   const resumeLinks = resolveResumeLinks(lang("resume.pdfUrl"));
@@ -95,6 +97,77 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
 
   const handleResetZoom = () => {
     setManualScale(null);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (isDownloading || !directDownloadUrl) return;
+
+    trackPortfolioEvent(PortfolioTelemetryType.RESUME_DOWNLOAD, {
+      path: "/#resume",
+      lang: locale,
+    });
+
+    if (!apiBase) {
+      setIsDownloading(true);
+      window.open(directDownloadUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => {
+        setIsDownloading(false);
+        showToast({
+          type: "success",
+          title: lang("resume.downloadSuccessTitle"),
+          message: lang("resume.downloadSuccessMsg"),
+        });
+      }, 600);
+      return;
+    }
+
+    setIsDownloading(true);
+    try {
+      const res = await fetch(directDownloadUrl);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const rawBlob = await res.blob();
+      const pdfBlob =
+        rawBlob.type === "application/pdf"
+          ? rawBlob
+          : new Blob([rawBlob], { type: "application/pdf" });
+
+      const disposition = res.headers.get("content-disposition") || "";
+      const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+      const basicMatch = disposition.match(/filename="?([^";]+)"?/i);
+      const headerFilename = utf8Match?.[1]
+        ? decodeURIComponent(utf8Match[1].trim())
+        : basicMatch?.[1]?.trim();
+      const filename = headerFilename || safePdfFileName;
+
+      const blobUrl = window.URL.createObjectURL(pdfBlob);
+      const anchor = document.createElement("a");
+      anchor.href = blobUrl;
+      anchor.download = filename;
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(blobUrl);
+      }, 10_000);
+
+      showToast({
+        type: "success",
+        title: lang("resume.downloadSuccessTitle"),
+        message: lang("resume.downloadSuccessMsg"),
+      });
+    } catch {
+      showToast({
+        type: "error",
+        title: lang("resume.downloadErrorTitle"),
+        message: lang("resume.downloadErrorMsg"),
+      });
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -238,22 +311,20 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
             />
             <AppButton
               label={
-                <span className="flex items-center gap-1 text-[11px] sm:text-sm whitespace-nowrap">
-                  <Download size={13} strokeWidth={2.75} />
-                  {lang("resume.downloadPdf")}
+                <span className="flex items-center gap-1.5 text-[11px] sm:text-sm whitespace-nowrap">
+                  {isDownloading ? (
+                    <Loader2 size={13} strokeWidth={2.75} className="animate-spin" />
+                  ) : (
+                    <Download size={13} strokeWidth={2.75} />
+                  )}
+                  {isDownloading
+                    ? lang("resume.downloadingPdf")
+                    : lang("resume.downloadPdf")}
                 </span>
               }
               type="tertiary"
-              link={directDownloadUrl}
-              download={safePdfFileName}
-              target={apiBase ? undefined : "_blank"}
-              rel={apiBase ? "noopener noreferrer" : "noreferrer"}
-              onClick={() =>
-                trackPortfolioEvent(PortfolioTelemetryType.RESUME_DOWNLOAD, {
-                  path: "/#resume",
-                  lang: locale,
-                })
-              }
+              disabled={isDownloading}
+              onClick={() => void handleDownloadPdf()}
               className="py-1.5! px-2.5! sm:py-2! sm:px-4!"
             />
           </div>

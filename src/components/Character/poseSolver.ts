@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import {
   ROPE_LENGTH,
   type CharacterMode,
@@ -5,6 +6,10 @@ import {
   type RikiRig,
   type TetherRocket,
 } from "./types";
+
+const tmpParentQuat = new THREE.Quaternion();
+const tmpDesiredQuat = new THREE.Quaternion();
+const tmpDesiredEuler = new THREE.Euler();
 
 export type PoseFrameInput = {
   riki: RikiRig;
@@ -521,6 +526,37 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
   riki.torsoGroup.rotation.y = 0;
   riki.headGroup.rotation.x = headTiltX;
   riki.headGroup.rotation.y = headYaw;
+
+  const isClimbingOrBladeMode =
+    mode === "LEDGE_GRAB" ||
+    mode === "SLIP_LEDGE_GRAB" ||
+    mode === "LEDGE_PULL_UP" ||
+    mode === "CLIMB_DOWN_HANG" ||
+    mode === "WALL_MOUNT_DOWN" ||
+    mode === "WALL_SLIDE_DOWN" ||
+    mode === "WALL_HOLD_PEEK" ||
+    mode === "WALL_CLIMB_UP" ||
+    mode === "MODAL_CLIMB_BEHIND" ||
+    mode === "ROCKET_TETHER_ASCENT" ||
+    mode === "ROCKET_SWING_LAUNCH" ||
+    mode === "SLICE_RUN" ||
+    mode === "SLICE_STRIKE" ||
+    mode === "WALL_SPLAT";
+
+  if (riki.placard && !isClimbingOrBladeMode) {
+    const isMoving =
+      mode === "WALK_TO_EDGE" ||
+      mode === "RUN_TO_GUTTER" ||
+      mode === "JUMP_PHYSICS" ||
+      mode === "FALL_GRAVITY" ||
+      mode === "DRAGGED" ||
+      mode === "THROWN";
+    const wave = Math.sin(clock * (isMoving ? 9.5 : 3.4));
+    rArmX = -1.12 + wave * (isMoving ? 0.16 : 0.08);
+    rArmZ = -0.42 - Math.abs(wave) * 0.05;
+    rForearmX = -0.52;
+  }
+
   riki.leftUpperArm.rotation.set(lArmX, 0, lArmZ);
   riki.rightUpperArm.rotation.set(rArmX, 0, rArmZ);
   riki.leftForearm.rotation.x = lForearmX;
@@ -561,6 +597,29 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
   const screenX = docX + jitterX;
   const screenY = docY - curScrollY;
   riki.root.position.set(screenX - width / 2, height / 2 - screenY, 0);
+
+  if (riki.placard) {
+    riki.root.updateMatrixWorld(true);
+    riki.rightForearm.getWorldQuaternion(tmpParentQuat);
+    const rawCounterYaw = Math.max(
+      -0.28,
+      Math.min(0.28, -riki.root.rotation.y * 0.22 + Math.sin(clock * 2.2) * 0.08)
+    );
+    const playfulRoll =
+      mode === "DIZZY_STUNNED" ||
+      mode === "AWKWARD_LANDING" ||
+      mode === "CRASH_RECOVERY"
+        ? 0.26 + Math.sin(clock * 8) * 0.08
+        : mode === "THROWN" || mode === "DRAGGED"
+          ? Math.sin(clock * 14) * 0.18
+          : Math.sin(clock * 3.4) * 0.05;
+    tmpDesiredEuler.set(-0.03, rawCounterYaw, playfulRoll);
+    tmpDesiredQuat.setFromEuler(tmpDesiredEuler);
+    riki.placard.group.quaternion
+      .copy(tmpParentQuat)
+      .invert()
+      .multiply(tmpDesiredQuat);
+  }
 
   return jitterX;
 }

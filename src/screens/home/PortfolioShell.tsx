@@ -1,29 +1,31 @@
-import { Suspense, lazy, useEffect, useState } from "react";
-import AppNavbar from "./layouts/AppNavbar";
-import HomePage from "./screens/home";
-import AppFooter from "./layouts/AppFooter";
-import AppButton from "./components/AppButton";
-import LoadingScreen from "./components/LoadingScreen";
-import ResumeModal from "./components/ResumeModal";
-import ScrollToTopButton from "./components/ScrollToTopButton";
-import { installActionSoundEffects } from "./helpers/soundFx";
+import { Suspense, lazy, useEffect, useState, useSyncExternalStore } from "react";
+import AppNavbar from "../../layouts/AppNavbar";
+import HomePage from "./index";
+import AppFooter from "../../layouts/AppFooter";
+import AppButton from "../../components/AppButton";
+import LoadingScreen from "../../components/LoadingScreen";
+import ResumeModal from "../../components/ResumeModal";
+import ScrollToTopButton from "../../components/ScrollToTopButton";
 import {
   PortfolioTelemetryType,
   trackPortfolioEvent,
-} from "./helpers/telemetry";
-import { useLang } from "./lang";
-import { useTheme } from "./theme";
-import { usePortfolioContent } from "./content/PortfolioContentContext";
+} from "../../helpers/telemetry";
+import { useLang } from "../../lang";
+import { usePortfolioContent } from "../../content/PortfolioContentContext";
 
-const Character = lazy(() => import("./components/Character"));
-const LettersScreen = lazy(() => import("./screens/letters/LettersScreen"));
+const Character = lazy(() => import("../../components/Character"));
+const emptySubscribe = () => () => {};
 
-function isLettersRoute(pathname: string): boolean {
-  const normalized = pathname.replace(/\/+$/, "").toLowerCase();
-  return normalized === "/latters" || normalized === "/letters";
-}
+type PortfolioShellProps = {
+  onOpenLetters: () => void;
+};
 
-const App = () => {
+const PortfolioShell = ({ onOpenLetters }: PortfolioShellProps) => {
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isResumeOpen, setIsResumeOpen] = useState(false);
   const [is3DEnabled, setIs3DEnabled] = useState(true);
@@ -31,69 +33,32 @@ const App = () => {
   const [visibleDots, setVisibleDots] = useState(1);
   const [introElapsed, setIntroElapsed] = useState(false);
   const [loaderDismissed, setLoaderDismissed] = useState(false);
-  const [pathname, setPathname] = useState(() =>
-    typeof window !== "undefined" ? window.location.pathname : "/",
-  );
   const { locale, lang } = useLang();
   const { cms, loading, error, reload } = usePortfolioContent();
-  useTheme();
 
-  useEffect(() => installActionSoundEffects(), []);
-
+  // Keep dynamic <title> and meta synchronized when user switches ID/EN
   useEffect(() => {
-    const onPopState = () => {
-      setPathname(window.location.pathname);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  const navigateTo = (targetPath: string) => {
-    if (typeof window === "undefined") return;
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({}, "", targetPath);
-    }
-    setPathname(targetPath);
-    window.scrollTo({ top: 0, behavior: "auto" });
-  };
-
-  const inLettersRoute = isLettersRoute(pathname);
-
-  useEffect(() => {
-    const setMetaContent = (selector: string, content: string) => {
-      const el = document.querySelector<HTMLMetaElement>(selector);
-      if (el) el.content = content;
-    };
-
-    if (inLettersRoute) {
-      document.title = "Surat";
-      setMetaContent('meta[name="title"]', "Surat");
-      setMetaContent('meta[name="description"]', "");
-      setMetaContent('meta[property="og:title"]', "Surat");
-      setMetaContent('meta[property="og:description"]', "");
-      setMetaContent('meta[name="twitter:title"]', "Surat");
-      setMetaContent('meta[name="twitter:description"]', "");
-      setMetaContent('meta[name="robots"]', "noindex, nofollow");
-      return;
-    }
-
     const title = lang("title");
     const description = lang("metaDescription");
     document.title = title;
     document.documentElement.lang = locale;
 
+    const setMetaContent = (selector: string, content: string) => {
+      const el = document.querySelector<HTMLMetaElement>(selector);
+      if (el) el.content = content;
+    };
+
     setMetaContent('meta[name="title"]', title);
     setMetaContent('meta[name="description"]', description);
     setMetaContent('meta[property="og:title"]', title);
     setMetaContent('meta[property="og:description"]', description);
-    setMetaContent('meta[property="og:locale"]', locale === "id" ? "id_ID" : "en_US");
+    setMetaContent(
+      'meta[property="og:locale"]',
+      locale === "id" ? "id_ID" : "en_US",
+    );
     setMetaContent('meta[name="twitter:title"]', title);
     setMetaContent('meta[name="twitter:description"]', description);
-    setMetaContent(
-      'meta[name="robots"]',
-      "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
-    );
-  }, [locale, lang, inLettersRoute]);
+  }, [locale, lang]);
 
   useEffect(() => {
     const prefersReducedMotion =
@@ -120,7 +85,8 @@ const App = () => {
   }, [loaderCycle]);
 
   const hasFatalError = Boolean(!cms && error && !loading);
-  const siteReady = Boolean(cms && introElapsed && !hasFatalError);
+  const hasContent = Boolean(cms) && !hasFatalError;
+  const siteReady = Boolean(hasContent && introElapsed);
   const showLoader = !loaderDismissed && !hasFatalError;
   const isLoaderExiting = siteReady && showLoader;
 
@@ -132,6 +98,56 @@ const App = () => {
     return () => window.clearTimeout(hideTimer);
   }, [isLoaderExiting]);
 
+  // Prevent scrolling behind the active loading curtain (wheel, touch, keyboard)
+  useEffect(() => {
+    if (!showLoader) return;
+
+    window.scrollTo(0, 0);
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+
+    const blockedKeys = new Set([
+      "ArrowDown",
+      "ArrowUp",
+      "PageDown",
+      "PageUp",
+      "Home",
+      "End",
+      " ",
+    ]);
+    const preventScroll = (e: Event) => {
+      e.preventDefault();
+    };
+    const preventScrollKey = (e: KeyboardEvent) => {
+      if (blockedKeys.has(e.key)) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener("wheel", preventScroll, { passive: false });
+    window.addEventListener("touchmove", preventScroll, { passive: false });
+    window.addEventListener("keydown", preventScrollKey);
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+      window.removeEventListener("wheel", preventScroll);
+      window.removeEventListener("touchmove", preventScroll);
+      window.removeEventListener("keydown", preventScrollKey);
+    };
+  }, [showLoader]);
+
   useEffect(() => {
     if (!isResumeOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -141,6 +157,15 @@ const App = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isResumeOpen]);
 
+  useEffect(() => {
+    if (!siteReady) return;
+    trackPortfolioEvent(PortfolioTelemetryType.PORTFOLIO_VIEW, {
+      path: "/",
+      referrer: document.referrer,
+      lang: locale,
+    });
+  }, [siteReady, locale]);
+
   const handleRetry = () => {
     setVisibleDots(1);
     setIntroElapsed(false);
@@ -148,23 +173,6 @@ const App = () => {
     setLoaderCycle((c) => c + 1);
     reload();
   };
-
-  useEffect(() => {
-    if (!siteReady || inLettersRoute) return;
-    trackPortfolioEvent(PortfolioTelemetryType.PORTFOLIO_VIEW, {
-      path: "/",
-      referrer: document.referrer,
-      lang: locale,
-    });
-  }, [siteReady, inLettersRoute, locale]);
-
-  if (inLettersRoute) {
-    return (
-      <Suspense fallback={null}>
-        <LettersScreen onBack={() => navigateTo("/")} />
-      </Suspense>
-    );
-  }
 
   if (hasFatalError) {
     return (
@@ -174,7 +182,9 @@ const App = () => {
             API ERROR
           </div>
           <div className="font-extrabold text-xl">
-            {locale === "id" ? "Gagal terhubung ke CMS API" : "Unable to load portfolio from CMS API"}
+            {locale === "id"
+              ? "Gagal terhubung ke CMS API"
+              : "Unable to load portfolio from CMS API"}
           </div>
           <p className="text-xs font-mono-brutal opacity-75">{error}</p>
           <AppButton
@@ -189,9 +199,11 @@ const App = () => {
 
   return (
     <>
-      <Suspense fallback={null}>
-        <Character enabled={is3DEnabled} />
-      </Suspense>
+      {isHydrated && (
+        <Suspense fallback={null}>
+          <Character enabled={is3DEnabled} />
+        </Suspense>
+      )}
 
       {showLoader && (
         <LoadingScreen
@@ -201,7 +213,7 @@ const App = () => {
         />
       )}
 
-      {siteReady && (
+      {hasContent && (
         <>
           <AppNavbar
             isSidebarOpen={isSidebarOpen}
@@ -220,13 +232,12 @@ const App = () => {
             <HomePage onOpenResume={() => setIsResumeOpen(true)} />
           </main>
 
-          <AppFooter onOpenLetters={() => navigateTo("/latters")} />
+          <AppFooter onOpenLetters={onOpenLetters} />
 
           <ScrollToTopButton hidden={isSidebarOpen || isResumeOpen} />
         </>
       )}
 
-      {/* Brutalist Resume Preview Modal */}
       {isResumeOpen && (
         <ResumeModal onClose={() => setIsResumeOpen(false)} />
       )}
@@ -234,4 +245,4 @@ const App = () => {
   );
 };
 
-export default App;
+export default PortfolioShell;

@@ -16,20 +16,21 @@ let DICTIONARIES: Record<Locale, TranslationDict> = {
 };
 
 let dictVersion = 0;
+let currentLocale: Locale = "id";
+const listeners = new Set<() => void>();
 
-function readInitialLocale(): Locale {
-  if (typeof window === "undefined") return "id";
+export function hydrateLocalePreference(): void {
+  if (typeof window === "undefined") return;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "id" || saved === "en") return saved;
+    if ((saved === "id" || saved === "en") && saved !== currentLocale) {
+      currentLocale = saved;
+      notify();
+    }
   } catch {
     // Ignore storage access errors
   }
-  return "id";
 }
-
-let currentLocale: Locale = readInitialLocale();
-const listeners = new Set<() => void>();
 
 function notify() {
   listeners.forEach((cb) => cb());
@@ -39,13 +40,20 @@ function getSnapshot(): string {
   return `${currentLocale}:${dictVersion}`;
 }
 
-export function applyCmsDictionaryPatch(profile: {
-  pdfUrl?: string | null;
-  hero?: { id?: Record<string, unknown>; en?: Record<string, unknown> };
-  resume?: { id?: Record<string, unknown>; en?: Record<string, unknown> };
-  sections?: { id?: Record<string, string>; en?: Record<string, string> };
-  languages?: Array<{ labelId?: string; labelEn?: string }>;
-}): void {
+function getServerSnapshot(): string {
+  return "id:0";
+}
+
+export function applyCmsDictionaryPatch(
+  profile: {
+    pdfUrl?: string | null;
+    hero?: { id?: Record<string, unknown>; en?: Record<string, unknown> };
+    resume?: { id?: Record<string, unknown>; en?: Record<string, unknown> };
+    sections?: { id?: Record<string, string>; en?: Record<string, string> };
+    languages?: Array<{ labelId?: string; labelEn?: string }>;
+  },
+  options?: { silent?: boolean },
+): void {
   const buildLocaleDict = (loc: Locale): TranslationDict => {
     const base = BASE_DICTIONARIES[loc];
     const heroPatch = profile.hero?.[loc] as Record<string, unknown> | undefined;
@@ -78,6 +86,7 @@ export function applyCmsDictionaryPatch(profile: {
         title: secPatch?.stackTitle ?? base.stack.title,
         subtitle: secPatch?.stackSubtitle ?? base.stack.subtitle,
         techHeading: secPatch?.stackTechHeading ?? base.stack.techHeading,
+        toolsHeading: secPatch?.stackToolsHeading ?? base.stack.toolsHeading,
         softHeading: secPatch?.stackSoftHeading ?? base.stack.softHeading,
         languagesHeading: secPatch?.stackLanguagesHeading ?? base.stack.languagesHeading,
       },
@@ -122,8 +131,10 @@ export function applyCmsDictionaryPatch(profile: {
     en: buildLocaleDict("en"),
     id: buildLocaleDict("id"),
   };
-  dictVersion += 1;
-  notify();
+  if (!options?.silent) {
+    dictVersion += 1;
+    notify();
+  }
 }
 
 export function subscribeLocale(listener: () => void): () => void {
@@ -189,7 +200,7 @@ export function lang(
 }
 
 export function useLang() {
-  useSyncExternalStore(subscribeLocale, getSnapshot, getSnapshot);
+  useSyncExternalStore(subscribeLocale, getSnapshot, getServerSnapshot);
   const locale = currentLocale;
   const dict = DICTIONARIES[locale];
   const translate = useCallback(

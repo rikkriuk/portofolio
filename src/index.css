@@ -424,6 +424,13 @@
   max-height: 90dvh;
 }
 
+/* Lock page scrolling before hydration and while initial loader overlay is active */
+html:has([data-loading-screen="true"]),
+html:has([data-loading-screen="true"]) body {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
 /* Interactive stepping dots on initial portfolio loader */
 [data-loader-dot] {
   transition:

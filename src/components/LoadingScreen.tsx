@@ -12,7 +12,7 @@ const LoadingScreen = ({ locale, isExiting, visibleCount }: LoadingScreenProps) 
       data-loading-screen="true"
       data-loading-exiting={isExiting ? "true" : "false"}
       aria-live="polite"
-      className={`fixed inset-0 z-[58] flex flex-col items-center justify-center px-6 bg-[#FAF7F2] dark:bg-[#1F222A] text-primary dark:text-[#EDEAE2] bg-grid-dots transition-opacity duration-400 ${
+      className={`fixed inset-0 z-[58] flex flex-col items-center justify-center px-6 bg-[#FAF7F2] dark:bg-[#1F222A] text-primary dark:text-[#EDEAE2] bg-grid-dots touch-none overscroll-none select-none transition-opacity duration-400 ${
         isExiting ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >

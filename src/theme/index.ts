@@ -23,23 +23,27 @@ function applyThemeToDom(theme: Theme) {
   document.documentElement.dataset.theme = theme;
 }
 
-function readInitialTheme(): Theme {
-  if (typeof window === "undefined") return "light";
+let currentTheme: Theme = "light";
+const listeners = new Set<() => void>();
+
+export function hydrateThemePreference(): void {
+  if (typeof window === "undefined") return;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "dark" || saved === "light") {
-      applyThemeToDom(saved);
-      return saved;
+    const resolved: Theme = saved === "dark" ? "dark" : "light";
+    applyThemeToDom(resolved);
+    if (resolved !== currentTheme) {
+      currentTheme = resolved;
+      notify();
     }
   } catch {
-    // Ignore storage errors
+    applyThemeToDom("light");
   }
-  applyThemeToDom("light");
-  return "light";
 }
 
-let currentTheme: Theme = readInitialTheme();
-const listeners = new Set<() => void>();
+function getServerTheme(): Theme {
+  return "light";
+}
 
 function notify() {
   listeners.forEach((cb) => cb());
@@ -147,7 +151,7 @@ export function toggleTheme(originInput?: ThemeOriginInput): void {
 }
 
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribeTheme, getTheme, getTheme);
+  const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
   return {
     theme,
     isDark: theme === "dark",

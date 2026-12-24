@@ -1,5 +1,167 @@
 import * as THREE from "three";
-import { ROPE_LENGTH, type RikiRig, type SpringPad, type TetherRocket } from "./types";
+import {
+  ROPE_LENGTH,
+  type CharacterBannerTone,
+  type RikiPlacard,
+  type RikiRig,
+  type SpringPad,
+  type TetherRocket,
+} from "./types";
+
+function createPlacardTexture(
+  text: string,
+  tone: CharacterBannerTone
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const isAlert = tone === "alert";
+    ctx.fillStyle = isAlert ? "#FFA8A8" : "#FFE066";
+    ctx.fillRect(0, 0, 512, 256);
+
+    if (isAlert) {
+      ctx.fillStyle = "#FFE066";
+      ctx.fillRect(0, 0, 512, 38);
+      ctx.fillStyle = "#18181B";
+      ctx.fillRect(0, 38, 512, 8);
+    }
+
+    ctx.strokeStyle = "#18181B";
+    ctx.lineWidth = 18;
+    ctx.strokeRect(14, 14, 484, 228);
+
+    // Neo-Brutalist corner rivets
+    ctx.fillStyle = "#18181B";
+    const rivetSize = 10;
+    const rivets: Array<[number, number]> = [
+      [28, isAlert ? 54 : 28],
+      [512 - 28 - rivetSize, isAlert ? 54 : 28],
+      [28, 256 - 28 - rivetSize],
+      [512 - 28 - rivetSize, 256 - 28 - rivetSize],
+    ];
+    for (const [rx, ry] of rivets) {
+      ctx.fillRect(rx, ry, rivetSize, rivetSize);
+    }
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (isAlert) {
+      ctx.font = '900 138px "JetBrains Mono", "Space Grotesk", monospace';
+      ctx.fillStyle = "#18181B";
+      ctx.fillText(text, 256 + 9, 142 + 9);
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#18181B";
+      ctx.lineJoin = "round";
+      ctx.strokeText(text, 256, 142);
+      ctx.fillStyle = "#FAF7F2";
+      ctx.fillText(text, 256, 142);
+    } else {
+      ctx.font = '900 124px "Space Grotesk", system-ui, sans-serif';
+      ctx.fillStyle = "#4F46E5";
+      ctx.fillText(text, 252 + 13, 128 + 13);
+      ctx.fillStyle = "#FAF7F2";
+      ctx.fillText(text, 252 + 8, 128 + 8);
+      ctx.fillStyle = "#18181B";
+      ctx.fillText(text, 252, 128);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildPlacardBanner(
+  text: string,
+  tone: CharacterBannerTone
+): RikiPlacard {
+  const group = new THREE.Group();
+  group.position.set(0, -7.6, 1.4);
+
+  const poleGeo = new THREE.CylinderGeometry(1.25, 1.25, 38, 10);
+  const poleMat = new THREE.MeshStandardMaterial({
+    color: 0x7c4a27,
+    roughness: 0.72,
+    metalness: 0.06,
+  });
+  const pole = new THREE.Mesh(poleGeo, poleMat);
+  pole.position.set(0, 11, 0);
+  group.add(pole);
+
+  const finialGeo = new THREE.SphereGeometry(2.2, 10, 10);
+  const finialMat = new THREE.MeshStandardMaterial({
+    color: 0xffe066,
+    roughness: 0.35,
+    metalness: 0.1,
+  });
+  const finial = new THREE.Mesh(finialGeo, finialMat);
+  finial.position.set(0, 41.5, 0);
+  group.add(finial);
+
+  const shadowGeo = new THREE.BoxGeometry(48, 24.5, 1.8);
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x18181b });
+  const signShadow = new THREE.Mesh(shadowGeo, shadowMat);
+  signShadow.position.set(7.5, 26.5, -1.5);
+  group.add(signShadow);
+
+  const frameGeo = new THREE.BoxGeometry(48.5, 25, 3.2);
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x18181b,
+    roughness: 0.55,
+    metalness: 0.08,
+  });
+  const frame = new THREE.Mesh(frameGeo, frameMat);
+  frame.position.set(5.5, 28.5, 0);
+  group.add(frame);
+
+  const texture = createPlacardTexture(text, tone);
+  const faceGeo = new THREE.PlaneGeometry(45.5, 22);
+  const faceMat = new THREE.MeshBasicMaterial({ map: texture });
+
+  const frontFace = new THREE.Mesh(faceGeo, faceMat);
+  frontFace.position.set(5.5, 28.5, 1.72);
+  const backFace = new THREE.Mesh(faceGeo, faceMat);
+  backFace.position.set(5.5, 28.5, -1.72);
+  backFace.rotation.y = Math.PI;
+  group.add(frontFace, backFace);
+
+  const applyTheme = (dark: boolean) => {
+    if (dark) {
+      poleMat.color.setHex(0xb07d4f);
+      shadowMat.color.setHex(0x0d0e12);
+      frameMat.color.setHex(0xedeae2);
+      frameMat.emissive.setHex(0x2a2e39);
+      frameMat.emissiveIntensity = 0.25;
+      finialMat.color.setHex(0xdfbe4c);
+    } else {
+      poleMat.color.setHex(0x7c4a27);
+      shadowMat.color.setHex(0x18181b);
+      frameMat.color.setHex(0x18181b);
+      frameMat.emissive.setHex(0x000000);
+      frameMat.emissiveIntensity = 0;
+      finialMat.color.setHex(0xffe066);
+    }
+  };
+
+  const dispose = () => {
+    texture.dispose();
+    poleGeo.dispose();
+    poleMat.dispose();
+    finialGeo.dispose();
+    finialMat.dispose();
+    shadowGeo.dispose();
+    shadowMat.dispose();
+    frameGeo.dispose();
+    frameMat.dispose();
+    faceGeo.dispose();
+    faceMat.dispose();
+  };
+
+  return { group, texture, applyTheme, dispose };
+}
 
 function createShirtLogoTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -38,7 +200,10 @@ function createPart(
   return new THREE.Mesh(geometry, material);
 }
 
-export function buildMiniRiki(): RikiRig {
+export function buildMiniRiki(options?: {
+  bannerText?: string;
+  bannerTone?: CharacterBannerTone;
+}): RikiRig {
   const root = new THREE.Group();
 
   const shadowGeo = new THREE.CircleGeometry(13, 24);
@@ -186,6 +351,13 @@ export function buildMiniRiki(): RikiRig {
   energyBlade.visible = false;
   rightArm.forearm.add(energyBlade);
 
+  const placard = options?.bannerText
+    ? buildPlacardBanner(options.bannerText, options.bannerTone ?? "greet")
+    : null;
+  if (placard) {
+    rightArm.forearm.add(placard.group);
+  }
+
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 19, 0);
   torsoGroup.add(headGroup);
@@ -235,6 +407,7 @@ export function buildMiniRiki(): RikiRig {
   headGroup.add(dizzyGroup);
 
   const applyTheme = (dark: boolean) => {
+    placard?.applyTheme(dark);
     if (dark) {
       // Lift dark navy/black clothing to crisp cobalt blue & steel slate so Mini Riki stays vivid over dark backgrounds
       shirtMat.color.setHex(0x3b67b8);
@@ -299,6 +472,7 @@ export function buildMiniRiki(): RikiRig {
     dizzyGroup,
     shirtLogoTex,
     energyBlade,
+    placard,
     shadow,
     applyTheme,
   };

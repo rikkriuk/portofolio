@@ -1,17 +1,43 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { applyCmsDictionaryPatch } from "../lang";
 import { resolveApiBase } from "./apiBase";
+import { fetchPublicPortfolioPayload } from "./portfolioFetcher";
 import {
   PortfolioContentContext,
   type PortfolioPublicPayload,
 } from "./PortfolioContentContext";
 
-export const PortfolioContentProvider = ({ children }: { children: ReactNode }) => {
+type PortfolioContentProviderProps = {
+  children: ReactNode;
+  initialData?: PortfolioPublicPayload | null;
+  initialError?: string | null;
+};
+
+export const PortfolioContentProvider = ({
+  children,
+  initialData = null,
+  initialError = null,
+}: PortfolioContentProviderProps) => {
   const apiBase = resolveApiBase();
-  const [cms, setCms] = useState<PortfolioPublicPayload | null>(null);
-  const [loading, setLoading] = useState<boolean>(Boolean(apiBase));
+  const [cms, setCms] = useState<PortfolioPublicPayload | null>(() => {
+    if (initialData?.profile) {
+      applyCmsDictionaryPatch(initialData.profile, { silent: true });
+    }
+    return initialData;
+  });
+  const [loading, setLoading] = useState<boolean>(
+    !initialData && !initialError && Boolean(apiBase),
+  );
   const [error, setError] = useState<string | null>(
-    apiBase ? null : "VITE_API_URL belum dikonfigurasi.",
+    initialData
+      ? null
+      : initialError ?? (apiBase ? null : "VITE_API_URL belum dikonfigurasi."),
   );
   const [attempt, setAttempt] = useState(0);
 
@@ -24,16 +50,11 @@ export const PortfolioContentProvider = ({ children }: { children: ReactNode }) 
 
   useEffect(() => {
     if (!apiBase) return;
+    if (attempt === 0 && initialData) return;
 
     const controller = new AbortController();
 
-    fetch(`${apiBase}/v1/public/portfolio`, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return (await res.json()) as PortfolioPublicPayload;
-      })
+    fetchPublicPortfolioPayload(apiBase, controller.signal)
       .then((data) => {
         if (data.profile) {
           applyCmsDictionaryPatch(data.profile);
@@ -53,7 +74,7 @@ export const PortfolioContentProvider = ({ children }: { children: ReactNode }) 
       });
 
     return () => controller.abort();
-  }, [apiBase, attempt]);
+  }, [apiBase, attempt, initialData]);
 
   const value = useMemo(
     () => ({

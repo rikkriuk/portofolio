@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { Check, Mail, Phone } from "lucide-react";
+import { Check, Loader2, Mail, Phone } from "lucide-react";
 import AppInput from "../../../components/AppInput";
 import { validationRules } from "../../../helpers/inputRules";
 import AppButton from "../../../components/AppButton";
@@ -7,6 +7,7 @@ import { useLang } from "../../../lang";
 import { useRevealScope } from "../../../hooks/useRevealScope";
 import { usePortfolioContent } from "../../../content/PortfolioContentContext";
 import { resolveApiBase } from "../../../content/apiBase";
+import { showToast } from "../../../helpers/toast";
 import { Globe } from "lucide-react";
 
 const LinkedInIcon = () => (
@@ -88,7 +89,13 @@ const ContantSection = () => {
       validationRules.email()(contactData.email);
 
     if (nameErr || emailErr) {
-      setFormError(nameErr || emailErr);
+      const errText = nameErr || emailErr;
+      setFormError(errText);
+      showToast({
+        type: "error",
+        title: lang("contact.errorToastTitle"),
+        message: errText,
+      });
       return;
     }
 
@@ -97,7 +104,13 @@ const ContantSection = () => {
     const senderName = contactData.name.trim();
 
     if (!apiBaseUrl) {
-      setFormError(lang("contact.sendError"));
+      const errText = lang("contact.sendError");
+      setFormError(errText);
+      showToast({
+        type: "error",
+        title: lang("contact.errorToastTitle"),
+        message: errText,
+      });
       return;
     }
 
@@ -122,14 +135,32 @@ const ContantSection = () => {
             ? rawMessage
             : lang("contact.sendError");
         setFormError(messageText);
+        showToast({
+          type: "error",
+          title: lang("contact.errorToastTitle"),
+          message: messageText,
+        });
         return;
       }
 
       setSubmittedName(senderName);
       setSubmitted(true);
       setContantData({ name: "", email: "", description: "" });
+      showToast({
+        type: "success",
+        title: lang("contact.successToastTitle"),
+        message: lang("contact.successMessage", {
+          name: senderName.toUpperCase(),
+        }),
+      });
     } catch {
-      setFormError(lang("contact.sendError"));
+      const errText = lang("contact.sendError");
+      setFormError(errText);
+      showToast({
+        type: "error",
+        title: lang("contact.errorToastTitle"),
+        message: errText,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -267,9 +298,14 @@ const ContantSection = () => {
         <div data-platform="inner-btn" data-inner="true">
           <AppButton
             label={
-              isSubmitting
-                ? lang("contact.submittingButton")
-                : lang("contact.submitButton")
+              isSubmitting ? (
+                <span className="inline-flex items-center justify-center gap-2.5">
+                  <Loader2 size={20} strokeWidth={2.75} className="animate-spin" />
+                  {lang("contact.submittingButton")}
+                </span>
+              ) : (
+                lang("contact.submitButton")
+              )
             }
             buttonType="submit"
             disabled={isSubmitting}

@@ -4,6 +4,7 @@ import Badge from "../../../components/Badge";
 import { ArrowDownRight, Sparkles } from "lucide-react";
 import { useLang } from "../../../lang";
 import { usePortfolioContent } from "../../../content/PortfolioContentContext";
+import { needsDarkIconInvert } from "../../../helpers/skillIcon";
 
 type HeroSectionProps = {
   onOpenResume: () => void;
@@ -110,7 +111,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
   const rotatingRoles = dict.hero.roles.length > 0 ? dict.hero.roles : ["Developer"];
   const profilePhotoUrl = cms?.profile?.general?.profilePhotoUrl || "";
   const signatureTag = cms?.profile?.general?.signatureTag || "RIKI.TSX";
-  const marqueeItems = (cms?.techSkills ?? [])
+  const marqueeItems = [...(cms?.techSkills ?? []), ...(cms?.toolSkills ?? [])]
     .filter((s) => s.showInMarquee && s.iconUrl)
     .map((s) => ({ name: s.name, icon: s.iconUrl as string }));
 
@@ -341,11 +342,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
         <div className="marquee-half-left relative z-10 border-y-4 border-primary dark:border-[#3F4556] bg-tertiary dark:bg-[#252934] text-[#18181B] dark:text-[#EDEAE2] py-3.5 overflow-hidden shadow-[0_6px_0_0_#18181B]">
           <div className="animate-marquee">
             {[...marqueeItems, ...marqueeItems].map((item, idx) => {
-              const needsInvert =
-                item.name.toUpperCase().includes("REMIX") ||
-                item.name.toUpperCase().includes("NEXT") ||
-                item.icon.endsWith("remix.svg") ||
-                item.icon.endsWith("nextjs.svg");
+              const needsInvert = needsDarkIconInvert(item.name, item.icon);
               return (
                 <span
                   key={`l-${item.name}-${idx}`}
@@ -374,11 +371,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
         >
           <div className="animate-marquee">
             {[...marqueeItems, ...marqueeItems].map((item, idx) => {
-              const needsInvert =
-                item.name.toUpperCase().includes("REMIX") ||
-                item.name.toUpperCase().includes("NEXT") ||
-                item.icon.endsWith("remix.svg") ||
-                item.icon.endsWith("nextjs.svg");
+              const needsInvert = needsDarkIconInvert(item.name, item.icon);
               return (
                 <span
                   key={`r-${item.name}-${idx}`}
