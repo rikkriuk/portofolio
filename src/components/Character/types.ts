@@ -5,12 +5,17 @@ export type CharacterBannerTone = "greet" | "alert";
 export type CharacterProps = {
   enabled: boolean;
   bannerText?: string;
+  bannerHeader?: string;
   bannerTone?: CharacterBannerTone;
+  staticSit?: boolean;
+  bannerOnlyOnInitialSit?: boolean;
 };
 
 export type RikiPlacard = {
   group: THREE.Group;
   texture: THREE.CanvasTexture;
+  updateContent: (text: string, header?: string, tone?: CharacterBannerTone) => void;
+  setSideLayout: (enabled: boolean) => void;
   applyTheme: (dark: boolean) => void;
   dispose: () => void;
 };
@@ -38,6 +43,9 @@ export type CharacterMode =
   | "FALL_GRAVITY"
   | "MODAL_JUMP_BEHIND"
   | "MODAL_CLIMB_BEHIND"
+  | "SIDEBAR_CLIMB_LEFT"
+  | "SIDEBAR_HOP_THEME"
+  | "SIDEBAR_WALK_THEME"
   | "LOADER_HOP"
   | "RUN_TO_GUTTER"
   | "GUTTER_HOP_OUT"
@@ -116,6 +124,7 @@ export type DragBridge = {
   onDown: (clientX: number, clientY: number) => void;
   onMove: (clientX: number, clientY: number) => void;
   onUp: (clientX: number, clientY: number) => void;
+  updateBanner?: (text: string, header?: string, tone?: CharacterBannerTone) => void;
 };
 
 export const GRAVITY = 1720;

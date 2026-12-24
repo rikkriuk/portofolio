@@ -225,6 +225,7 @@ const AppNavbar = ({
 
       <div
         aria-hidden={!isSidebarOpen}
+        data-sidebar-open={isSidebarOpen ? "true" : "false"}
         className={`fixed top-0 bottom-0 right-0 z-[51] min-[920px]:hidden transition-all duration-300 ${
           isSidebarOpen
             ? "translate-x-0 opacity-100 visible pointer-events-auto"

@@ -2,11 +2,30 @@ import { useEffect, useRef } from "react";
 import { mountCharacterEngine } from "./engine";
 import type { CharacterProps, DragBridge } from "./types";
 
-const Character = ({ enabled, bannerText, bannerTone }: CharacterProps) => {
+const Character = ({
+  enabled,
+  bannerText,
+  bannerHeader,
+  bannerTone,
+  staticSit = false,
+  bannerOnlyOnInitialSit = false,
+}: CharacterProps) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const grabHandleRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const dragBridgeRef = useRef<DragBridge | null>(null);
+  const bannerPropsRef = useRef({ bannerText, bannerHeader, bannerTone });
+
+  useEffect(() => {
+    bannerPropsRef.current = { bannerText, bannerHeader, bannerTone };
+    if (bannerText) {
+      dragBridgeRef.current?.updateBanner?.(
+        bannerText,
+        bannerHeader,
+        bannerTone,
+      );
+    }
+  }, [bannerText, bannerHeader, bannerTone]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -15,13 +34,16 @@ const Character = ({ enabled, bannerText, bannerTone }: CharacterProps) => {
 
     return mountCharacterEngine({
       container,
-      grabHandleEl: grabHandleRef.current,
+      grabHandleEl: staticSit ? null : grabHandleRef.current,
       bubbleEl: bubbleRef.current,
       dragBridgeRef,
-      bannerText,
-      bannerTone,
+      bannerText: bannerPropsRef.current.bannerText,
+      bannerHeader: bannerPropsRef.current.bannerHeader,
+      bannerTone: bannerPropsRef.current.bannerTone,
+      staticSit,
+      bannerOnlyOnInitialSit,
     });
-  }, [enabled, bannerText, bannerTone]);
+  }, [enabled, staticSit, bannerOnlyOnInitialSit]);
 
   if (!enabled) return null;
 
@@ -58,20 +80,22 @@ const Character = ({ enabled, bannerText, bannerTone }: CharacterProps) => {
         style={{ left: 0, top: 0, opacity: 0 }}
         className="fixed z-[47] pointer-events-none font-mono-brutal font-extrabold text-[11px] tracking-tight uppercase px-2.5 py-0.5 border-2 border-[#18181B] shadow-[3px_3px_0_0_#18181B] whitespace-nowrap transition-opacity duration-100"
       />
-      <div
-        ref={grabHandleRef}
-        role="button"
-        tabIndex={-1}
-        draggable={false}
-        aria-label="Drag and throw Mini Riki"
-        onPointerDown={handleGrabDown}
-        onPointerMove={handleGrabMove}
-        onPointerUp={handleGrabUp}
-        onPointerCancel={handleGrabUp}
-        onDragStart={(e) => e.preventDefault()}
-        style={{ left: 0, top: 0 }}
-        className="fixed w-14 h-16 -ml-7 -mt-12 z-[46] cursor-grab active:cursor-grabbing pointer-events-auto touch-none select-none"
-      />
+      {!staticSit && (
+        <div
+          ref={grabHandleRef}
+          role="button"
+          tabIndex={-1}
+          draggable={false}
+          aria-label="Drag and throw Mini Riki"
+          onPointerDown={handleGrabDown}
+          onPointerMove={handleGrabMove}
+          onPointerUp={handleGrabUp}
+          onPointerCancel={handleGrabUp}
+          onDragStart={(e) => e.preventDefault()}
+          style={{ left: 0, top: 0 }}
+          className="fixed w-14 h-16 -ml-7 -mt-12 z-[46] cursor-grab active:cursor-grabbing pointer-events-auto touch-none select-none"
+        />
+      )}
     </>
   );
 };

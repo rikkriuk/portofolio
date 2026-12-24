@@ -121,6 +121,7 @@ const LettersScreen = ({ onBack }: LettersScreenProps) => {
             enabled={is3DEnabled}
             bannerText="Hallo"
             bannerTone="greet"
+            staticSit
           />
         </Suspense>
       )}

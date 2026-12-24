@@ -34,7 +34,10 @@ type MountCharacterEngineParams = {
   bubbleEl: HTMLDivElement | null;
   dragBridgeRef: { current: DragBridge | null };
   bannerText?: string;
+  bannerHeader?: string;
   bannerTone?: CharacterBannerTone;
+  staticSit?: boolean;
+  bannerOnlyOnInitialSit?: boolean;
 };
 
 export function mountCharacterEngine({
@@ -43,7 +46,10 @@ export function mountCharacterEngine({
   bubbleEl,
   dragBridgeRef,
   bannerText,
+  bannerHeader,
   bannerTone,
+  staticSit = false,
+  bannerOnlyOnInitialSit = false,
 }: MountCharacterEngineParams): () => void {
   const prefersReducedMotion =
     typeof window !== "undefined" &&
@@ -91,9 +97,17 @@ export function mountCharacterEngine({
   rimLight.position.set(-160, 120, -80);
   scene.add(rimLight);
 
-  const riki = buildMiniRiki({ bannerText, bannerTone });
+  const riki = buildMiniRiki({ bannerText, bannerHeader, bannerTone });
   riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
   scene.add(riki.root);
+
+  const initialSitBannerMode = Boolean(bannerOnlyOnInitialSit && riki.placard);
+  let bannerScale = initialSitBannerMode ? 0 : riki.placard ? 1 : 0;
+  if (riki.placard && initialSitBannerMode) {
+    riki.placard.setSideLayout(width >= 920);
+    riki.placard.group.visible = false;
+    riki.placard.group.scale.setScalar(0.001);
+  }
 
   const tetherRocket = buildTetherRocket();
   scene.add(tetherRocket.group);
@@ -227,6 +241,8 @@ export function mountCharacterEngine({
   type CharacterLayer = "normal" | "behind" | "front" | "loader";
   let characterLayer: CharacterLayer = "normal";
   let activeModalEl: HTMLElement | null = null;
+  let activeSidebarEl: HTMLElement | null = null;
+  let activeSidebarThemeEl: HTMLElement | null = null;
   let modalTargetX = 0;
   let modalStartX = 0;
   let modalStartY = 0;
@@ -444,12 +460,18 @@ export function mountCharacterEngine({
   };
 
   const getIdleRestVariant = (el: HTMLElement | null): IdleVariant =>
-    el?.dataset.platform === "hero-iam" || el?.dataset.modalCard === "true"
+    el?.dataset.platform === "hero-iam" ||
+    el?.dataset.modalCard === "true" ||
+    el?.dataset.sidebarThemeCard === "true"
       ? "SIT_EDGE"
       : "BREATHE";
 
   const getIdleRestYaw = (el: HTMLElement | null): number =>
-    el?.dataset.platform === "hero-iam" || el?.dataset.modalCard === "true" ? 0.72 : 0.18;
+    el?.dataset.platform === "hero-iam" ||
+    el?.dataset.modalCard === "true" ||
+    el?.dataset.sidebarThemeCard === "true"
+      ? 0.72
+      : 0.18;
 
   const startModalClimb = (modalEl: HTMLElement) => {
     const scrollNow = window.scrollY;
@@ -493,6 +515,84 @@ export function mountCharacterEngine({
     targetYaw = modalTargetX >= modalStartX ? 0.65 : -0.65;
     mode = "MODAL_JUMP_BEHIND";
     setBubble("UP!!", 0.9, "cyan");
+  };
+
+  const isBusyForOverlayClimb = (m: CharacterMode): boolean =>
+    m === "DRAGGED" ||
+    m === "THROWN" ||
+    m === "WALL_SPLAT" ||
+    m === "DIZZY_STUNNED" ||
+    m === "AWKWARD_LANDING" ||
+    m === "CRASH_RECOVERY" ||
+    m === "STUMBLE_RECOVER" ||
+    m === "FALL_GRAVITY" ||
+    m === "GUTTER_FREEFALL" ||
+    m === "SLICE_DROP_THROUGH" ||
+    m === "SLICE_STRIKE" ||
+    m === "LEDGE_GRAB" ||
+    m === "SLIP_LEDGE_GRAB" ||
+    m === "LEDGE_PULL_UP" ||
+    m === "CLIMB_DOWN_HANG" ||
+    m === "WALL_MOUNT_DOWN" ||
+    m === "WALL_SLIDE_DOWN" ||
+    m === "WALL_HOLD_PEEK" ||
+    m === "WALL_CLIMB_UP" ||
+    m === "ROCKET_TETHER_ASCENT" ||
+    m === "ROCKET_SWING_LAUNCH" ||
+    m === "MODAL_JUMP_BEHIND" ||
+    m === "MODAL_CLIMB_BEHIND" ||
+    m === "SIDEBAR_CLIMB_LEFT" ||
+    m === "SIDEBAR_HOP_THEME" ||
+    m === "SIDEBAR_WALK_THEME";
+
+  const startSidebarClimb = (sidebarEl: HTMLElement) => {
+    const scrollNow = window.scrollY;
+    activeSidebarEl = sidebarEl;
+    activeSidebarThemeEl =
+      sidebarEl.querySelector<HTMLElement>('[data-sidebar-theme-card="true"]') ??
+      sidebarEl;
+    clearLean(currentEl);
+    clearWallBend();
+    springVisibleTimer = 0;
+    rocketDetached = false;
+    slicedBannerEl = null;
+    stackDropEl = null;
+    willLedgeGrab = false;
+    willMissShortJump = false;
+    isScaredJump = false;
+    idleExploreTimer = 0;
+    idleLineYOffset = 0;
+    queuedAction = "JUMP";
+    queuedEl = activeSidebarThemeEl;
+    currentEl = null;
+
+    const sr = sidebarEl.getBoundingClientRect();
+    const tr = activeSidebarThemeEl.getBoundingClientRect();
+    modalStartX = Math.max(20, Math.min(width - 20, docX));
+    modalStartY = Math.max(scrollNow + 40, Math.min(scrollNow + height - 20, docY));
+    docX = modalStartX;
+    docY = modalStartY;
+
+    // Account for border-l-4 (included in getBoundingClientRect().left) + -10px hard shadow
+    const SIDEBAR_SHADOW_LEFT = 10;
+    const sidebarOuterLeftX = Math.max(14, sr.left - SIDEBAR_SHADOW_LEFT - 5);
+    modalTargetX = sidebarOuterLeftX;
+    modalClimbStartY = Math.min(
+      scrollNow + height - 24,
+      tr.top + scrollNow + Math.max(76, tr.height + 34)
+    );
+    modalClimbEndY = tr.top + scrollNow + 6;
+    modalPeakY = Math.max(scrollNow + 44, Math.min(modalStartY, modalClimbStartY) - 44);
+
+    setCharacterLayer("behind");
+    vx = 0;
+    vy = 0;
+    surfaceTiltZ = 0;
+    stateTimer = 0;
+    stateDuration = 1.25;
+    targetYaw = Math.PI * 0.52;
+    mode = "SIDEBAR_CLIMB_LEFT";
+    setBubble("UP!!", 0.85, "cyan");
   };
 
   const findInteriorSiblingStep = (el: HTMLElement): HTMLElement | null => {
@@ -551,6 +651,32 @@ export function mountCharacterEngine({
   const initOnHero = () => {
     idleExploreTimer = 0;
     const platforms = surface.queryPlatforms();
+    if (staticSit) {
+      const startEl =
+        platforms.find(
+          (el) =>
+            el.dataset.platform === "letter-gate-card" ||
+            el.dataset.platform === "not-found-card"
+        ) ?? platforms[0];
+      if (startEl) {
+        const r = startEl.getBoundingClientRect();
+        const sitX = Math.max(
+          r.left + 28,
+          Math.min(r.right - 72, r.left + Math.min(86, r.width * 0.24))
+        );
+        currentEl = startEl;
+        docX = sitX;
+        docY = surface.getTiltedOrWavySurfaceAtX(startEl, sitX).y;
+        idleOffsetX = Math.max(24, docX - r.left);
+        mode = "IDLE";
+        idleVariant = "SIT_EDGE";
+        facingYaw = 0.35;
+        targetYaw = 0.35;
+        surfaceTiltZ = 0;
+      }
+      return;
+    }
+
     const startEl =
       platforms.find((el) => el.dataset.platform === "hero-iam") ??
       platforms.find((el) => el.dataset.platform === "hero-role") ??
@@ -1041,7 +1167,8 @@ export function mountCharacterEngine({
     }
   };
 
-  dragBridgeRef.current = {
+  if (!staticSit) {
+    dragBridgeRef.current = {
     onDown: (clientX: number, clientY: number) => {
       clearLean(currentEl);
       clearWallBend();
@@ -1075,7 +1202,7 @@ export function mountCharacterEngine({
       ptrSamples.push({ x: clientX, y: clientY, t: nowMs });
       lastBurst = { vx: 0, vy: 0, speed: 0, t: nowMs };
       targetYaw = dragSideDir * Math.PI * 0.42;
-      if (activeModalEl) {
+      if (activeModalEl || activeSidebarEl) {
         setCharacterLayer("front");
       }
       mode = "DRAGGED";
@@ -1166,7 +1293,15 @@ export function mountCharacterEngine({
       lastHopScrollY = window.scrollY;
       setBubble(isHardThrow ? "WOAAAHHH!!" : "WOAH!", 1.2, "cyan");
     },
-  };
+    updateBanner: (
+      nextText: string,
+      nextHeader?: string,
+      nextTone?: CharacterBannerTone
+    ) => {
+      riki.placard?.updateContent(nextText, nextHeader, nextTone);
+    },
+    };
+  }
 
   const handleWindowPointerMove = (e: PointerEvent) => {
     if (mode !== "DRAGGED") return;
@@ -1203,6 +1338,64 @@ export function mountCharacterEngine({
     smoothVelocity = smoothVelocity * 0.72 + rawScrollDelta * 0.28;
     if (Math.abs(rawScrollDelta) > 1) {
       idleExploreTimer = 0;
+    }
+
+    if (staticSit) {
+      mode = "IDLE";
+      idleVariant = "SIT_EDGE";
+      targetYaw = 0.35;
+      surfaceTiltZ = 0;
+      if (!currentEl || !currentEl.isConnected) {
+        initOnHero();
+      }
+      if (currentEl && currentEl.isConnected) {
+        const r = currentEl.getBoundingClientRect();
+        const maxOff = Math.max(24, r.width - 72);
+        docX = r.left + Math.max(24, Math.min(idleOffsetX, maxOff));
+        docY = r.top + curScrollY;
+      }
+
+      let yawDiff = targetYaw - facingYaw;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      facingYaw += yawDiff * Math.min(1, dt * 12);
+      riki.root.rotation.y = facingYaw;
+      riki.root.rotation.z = 0;
+
+      updateCharacterAndRocketPose({
+        riki,
+        tetherRocket,
+        mode: "IDLE",
+        idleVariant: "SIT_EDGE",
+        clock,
+        dt,
+        stateTimer: 0,
+        stateDuration: 1,
+        walkSpeed: 0,
+        dragVx: 0,
+        vy: 0,
+        isScaredJump: false,
+        isHardThrow: false,
+        awkwardPose: "L_RIGHT",
+        squash: 0,
+        rocketAnchorX: 0,
+        rocketAnchorY: 0,
+        ropeSwingAngle: 0,
+        rocketDetached: false,
+        rocketDocX: 0,
+        rocketDocY: 0,
+        width: renderWidth,
+        height: renderHeight,
+        curScrollY: viewTopDocY,
+        docX,
+        docY,
+        onSquashChange: () => {},
+        onRocketDetachedUpdate: () => {},
+      });
+
+      renderer.render(scene, camera);
+      rafId = requestAnimationFrame(animate);
+      return;
     }
 
     if (loaderStepClearTimer > 0) {
@@ -1305,8 +1498,76 @@ export function mountCharacterEngine({
       foundLoaderEl || keepLoaderLayerDuringExitJump
         ? null
         : document.querySelector<HTMLElement>('[data-modal-card="true"]');
+    const foundSidebarEl =
+      foundLoaderEl || keepLoaderLayerDuringExitJump || foundModalEl
+        ? null
+        : document.querySelector<HTMLElement>(
+            '[data-sidebar-open="true"] [data-sidebar-card="true"]'
+          );
+
+    const rikiScreenY = docY - curScrollY;
+    const isFarOffscreenForOverlay =
+      rikiScreenY < -height * 0.15 || rikiScreenY > height * 1.05;
+
+    if (foundSidebarEl && foundSidebarEl !== activeSidebarEl) {
+      if (!isBusyForOverlayClimb(mode)) {
+        if (isFarOffscreenForOverlay) {
+          const visibleFallback =
+            surface.findBestVisiblePlatformNearX(docX) ?? foundSidebarEl;
+          startGutterEscape(visibleFallback, rikiScreenY > 0 ? "up" : "down");
+        } else {
+          startSidebarClimb(foundSidebarEl);
+        }
+      }
+    } else if (!foundSidebarEl && activeSidebarEl) {
+      activeSidebarEl = null;
+      activeSidebarThemeEl = null;
+      clearLean(currentEl);
+      clearWallBend();
+      currentEl = null;
+      queuedEl = null;
+      queuedAction = "JUMP";
+      willLedgeGrab = false;
+      willMissShortJump = false;
+      isScaredJump = false;
+      idleExploreTimer = 0;
+      idleLineYOffset = 0;
+      setCharacterLayer("normal");
+
+      docX = Math.max(28, Math.min(width - 28, docX));
+      docY = Math.max(curScrollY + 24, Math.min(curScrollY + height - 20, docY));
+
+      if (mode !== "DRAGGED") {
+        const bestTarget = surface.findBestVisiblePlatformNearX(docX);
+        if (bestTarget) {
+          const pt = surface.getClosestLandingPoint(bestTarget, docX);
+          queuedEl = bestTarget;
+          queuedPoint = pt;
+          willLedgeGrab =
+            bestTarget.dataset.breakable !== "true" && Math.abs(pt.y - docY) > 120;
+          const needsWideJump =
+            Math.abs(pt.y - docY) > 200 || Math.abs(pt.x - docX) > getMaxJumpReachX();
+          launchProjectileJump(pt.x, pt.y, needsWideJump, false);
+          setBubble("WEE!!", 0.9, "cyan");
+        } else {
+          vx = 0;
+          vy = -120;
+          dropStartDocY = docY;
+          mode = "FALL_GRAVITY";
+        }
+      }
+    }
+
     if (foundModalEl && foundModalEl !== activeModalEl) {
-      startModalClimb(foundModalEl);
+      if (!isBusyForOverlayClimb(mode)) {
+        if (isFarOffscreenForOverlay) {
+          const visibleFallback =
+            surface.findBestVisiblePlatformNearX(docX) ?? foundModalEl;
+          startGutterEscape(visibleFallback, rikiScreenY > 0 ? "up" : "down");
+        } else {
+          startModalClimb(foundModalEl);
+        }
+      }
     } else if (!foundModalEl && activeModalEl) {
       const wasModalEl = activeModalEl;
       activeModalEl = null;
@@ -1412,10 +1673,14 @@ export function mountCharacterEngine({
       mode === "ROCKET_SWING_LAUNCH" ||
       mode === "MODAL_JUMP_BEHIND" ||
       mode === "MODAL_CLIMB_BEHIND" ||
+      mode === "SIDEBAR_CLIMB_LEFT" ||
+      mode === "SIDEBAR_HOP_THEME" ||
+      mode === "SIDEBAR_WALK_THEME" ||
       mode === "LOADER_HOP" ||
       loaderActive ||
       keepLoaderLayerDuringExitJump ||
       activeModalEl !== null ||
+      activeSidebarEl !== null ||
       mode === "DRAGGED" ||
       mode === "THROWN" ||
       mode === "WALL_SPLAT" ||
@@ -2414,6 +2679,118 @@ export function mountCharacterEngine({
           }
         }
       }
+    } else if (mode === "SIDEBAR_CLIMB_LEFT") {
+      stateTimer += dt;
+      const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+      if (activeSidebarEl && activeSidebarEl.isConnected) {
+        const sr = activeSidebarEl.getBoundingClientRect();
+        const themeEl = activeSidebarThemeEl ?? activeSidebarEl;
+        const tr = themeEl.getBoundingClientRect();
+        const SIDEBAR_SHADOW_LEFT = 10;
+        modalTargetX = Math.max(14, sr.left - SIDEBAR_SHADOW_LEFT - 5);
+        modalClimbStartY = Math.min(
+          curScrollY + height - 24,
+          tr.top + curScrollY + Math.max(76, tr.height + 34)
+        );
+        modalClimbEndY = tr.top + curScrollY + 6;
+      }
+      const inv = 1 - p;
+      if (p < 0.55) {
+        const jp = p / 0.55;
+        const jInv = 1 - jp;
+        docX = modalStartX + (modalTargetX - modalStartX) * (1 - Math.pow(1 - jp, 2));
+        docY =
+          jInv * jInv * modalStartY +
+          2 * jInv * jp * modalPeakY +
+          jp * jp * modalClimbStartY;
+      } else {
+        setCharacterLayer("front");
+        const cp = (p - 0.55) / 0.45;
+        docX = modalTargetX;
+        docY = modalClimbStartY + (modalClimbEndY - modalClimbStartY) * cp;
+      }
+      vy =
+        (2 * inv * (modalPeakY - modalStartY) +
+          2 * p * (modalClimbStartY - modalPeakY)) /
+        Math.max(0.01, stateDuration);
+      surfaceTiltZ *= 0.85;
+      if (p >= 1) {
+        const themeEl = activeSidebarThemeEl ?? activeSidebarEl;
+        const tr = themeEl?.getBoundingClientRect();
+        modalStartX = docX;
+        modalStartY = docY;
+        // First hop strictly onto the far-left edge of the Theme section card
+        modalTargetX = tr ? tr.left + 12 : Math.min(width - 64, docX + 36);
+        modalClimbEndY = tr ? tr.top + curScrollY : docY;
+        modalPeakY = Math.max(curScrollY + 32, Math.min(modalStartY, modalClimbEndY) - 28);
+        setCharacterLayer("front");
+        stateTimer = 0;
+        stateDuration = 0.48;
+        targetYaw = 0.85;
+        mode = "SIDEBAR_HOP_THEME";
+        setBubble("HAP!", 0.65, "yellow");
+      }
+    } else if (mode === "SIDEBAR_HOP_THEME") {
+      stateTimer += dt;
+      const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+      const themeEl = activeSidebarThemeEl ?? activeSidebarEl;
+      if (themeEl && themeEl.isConnected) {
+        const tr = themeEl.getBoundingClientRect();
+        modalTargetX = tr.left + 12;
+        modalClimbEndY = tr.top + curScrollY;
+      }
+      const inv = 1 - p;
+      docX = modalStartX + (modalTargetX - modalStartX) * p;
+      docY =
+        inv * inv * modalStartY +
+        2 * inv * p * modalPeakY +
+        p * p * modalClimbEndY;
+      vy =
+        (2 * inv * (modalPeakY - modalStartY) +
+          2 * p * (modalClimbEndY - modalPeakY)) /
+        Math.max(0.01, stateDuration);
+      surfaceTiltZ *= 0.85;
+      if (p >= 1) {
+        docX = modalTargetX;
+        docY = modalClimbEndY;
+        vx = 0;
+        vy = 0;
+        squash = 0.6;
+        walkSpeed = 250;
+        edgeTargetX = themeEl && themeEl.isConnected
+          ? themeEl.getBoundingClientRect().left + themeEl.getBoundingClientRect().width * 0.25
+          : docX + 52;
+        targetYaw = 1.25;
+        mode = "SIDEBAR_WALK_THEME";
+      }
+    } else if (mode === "SIDEBAR_WALK_THEME") {
+      const themeEl = activeSidebarThemeEl ?? activeSidebarEl;
+      if (themeEl && themeEl.isConnected) {
+        const tr = themeEl.getBoundingClientRect();
+        edgeTargetX = tr.left + tr.width * 0.25;
+        docY = tr.top + curScrollY;
+      }
+      const diff = edgeTargetX - docX;
+      const step = walkSpeed * dt;
+      surfaceTiltZ *= 0.85;
+      if (Math.abs(diff) <= step) {
+        docX = edgeTargetX;
+        vx = 0;
+        vy = 0;
+        currentEl = themeEl;
+        queuedEl = null;
+        if (themeEl && themeEl.isConnected) {
+          const tr = themeEl.getBoundingClientRect();
+          idleOffsetX = Math.max(12, Math.min(tr.width - 12, docX - tr.left));
+        }
+        mode = "IDLE";
+        idleVariant = "SIT_EDGE";
+        idleVariantTimer = 0;
+        targetYaw = 0.72;
+      } else {
+        docX += Math.sign(diff) * step;
+        targetYaw = diff >= 0 ? 1.25 : -1.25;
+      }
     } else if (mode === "MODAL_JUMP_BEHIND") {
       stateTimer += dt;
       const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
@@ -2521,8 +2898,15 @@ export function mountCharacterEngine({
       const isModalRest =
         currentEl?.dataset.modalCard === "true" ||
         (activeModalEl !== null && currentEl === activeModalEl);
+      const isSidebarRest =
+        currentEl?.dataset.sidebarThemeCard === "true" ||
+        (activeSidebarEl !== null && currentEl === activeSidebarThemeEl);
       idleVariantTimer += dt;
-      if (currentEl?.dataset.platform === "hero-iam" || isModalRest) {
+      if (
+        currentEl?.dataset.platform === "hero-iam" ||
+        isModalRest ||
+        isSidebarRest
+      ) {
         idleVariant = "SIT_EDGE";
         targetYaw = 0.72;
       } else if (idleVariantTimer > 3.0) {
@@ -2579,6 +2963,8 @@ export function mountCharacterEngine({
               startModalClimb(activeModalEl);
             }
           }
+        } else if (activeSidebarEl && activeSidebarEl.isConnected) {
+          // Stay calmly seated in the middle of the sidebar Theme section while menu is open
         } else {
           const scrollDelta = curScrollY - lastHopScrollY;
           const outTop = r.top < 84;
@@ -2731,6 +3117,29 @@ export function mountCharacterEngine({
     riki.root.rotation.y = facingYaw;
     riki.root.rotation.z = surfaceTiltZ;
 
+    if (riki.placard && initialSitBannerMode) {
+      const isSittingOnHeroIam =
+        !foundLoaderEl &&
+        !keepLoaderLayerDuringExitJump &&
+        !activeModalEl &&
+        !activeSidebarEl &&
+        mode === "IDLE" &&
+        idleVariant === "SIT_EDGE" &&
+        currentEl?.dataset.platform === "hero-iam";
+
+      const targetBannerScale = isSittingOnHeroIam ? 1 : 0;
+      riki.placard.setSideLayout(width >= 920);
+      const lerpSpeed = targetBannerScale === 1 ? 14 : 18;
+      bannerScale += (targetBannerScale - bannerScale) * Math.min(1, dt * lerpSpeed);
+      if (bannerScale < 0.02) {
+        bannerScale = 0;
+        riki.placard.group.visible = false;
+      } else {
+        riki.placard.group.visible = true;
+        riki.placard.group.scale.setScalar(bannerScale);
+      }
+    }
+
     const jitterX = updateCharacterAndRocketPose({
       riki,
       tetherRocket,
@@ -2791,7 +3200,8 @@ export function mountCharacterEngine({
       if (showBubble) {
         const yHeadOff =
           mode === "DIZZY_STUNNED" || mode === "AWKWARD_LANDING" ? 40 : 58;
-        const rawBubbleX = riki.placard ? screenX - 20 : screenX;
+        const rawBubbleX =
+          riki.placard && riki.placard.group.visible ? screenX - 20 : screenX;
         const clampedBubbleX = Math.max(66, Math.min(width - 66, rawBubbleX));
         const bubbleY = isFixedOverlayMode
           ? Math.max(46, screenY - yHeadOff)

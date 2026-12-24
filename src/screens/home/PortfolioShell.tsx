@@ -201,7 +201,13 @@ const PortfolioShell = ({ onOpenLetters }: PortfolioShellProps) => {
     <>
       {isHydrated && (
         <Suspense fallback={null}>
-          <Character enabled={is3DEnabled} />
+          <Character
+            enabled={is3DEnabled}
+            bannerText={lang("hero.bannerText")}
+            bannerHeader={lang("hero.bannerHeader")}
+            bannerTone="greet"
+            bannerOnlyOnInitialSit
+          />
         </Suspense>
       )}
 

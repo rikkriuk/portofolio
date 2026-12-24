@@ -14,6 +14,8 @@ export const enHome = {
     hireMe: "HIRE ME!",
     availableShort: "AVAILABLE",
     availableLong: "AVAILABLE FOR WORK",
+    bannerText: "Enjoy!",
+    bannerHeader: "★  WELCOME  ★",
   },
   stack: {
     eyebrow: "01 // CAPABILITIES",

@@ -36,6 +36,7 @@ export default function NotFoundRoute() {
             enabled={is3DEnabled}
             bannerText="404"
             bannerTone="alert"
+            staticSit
           />
         </Suspense>
       )}

@@ -24,7 +24,10 @@ const AppSiderBar = ({ onClose }: AppSiderBarProps) => {
   ];
 
   return (
-    <aside className="relative z-50 bg-[#FAF7F2] dark:bg-[#1F222A] text-primary dark:text-[#EDEAE2] border-l-4 border-primary w-[84vw] max-w-sm h-screen p-6 space-y-6 shadow-[-10px_0_0_0_#18181B] overflow-y-auto">
+    <aside
+      data-sidebar-card="true"
+      className="relative z-50 bg-[#FAF7F2] dark:bg-[#1F222A] text-primary dark:text-[#EDEAE2] border-l-4 border-primary w-[84vw] max-w-sm h-screen p-6 space-y-6 shadow-[-10px_0_0_0_#18181B] overflow-y-auto"
+    >
       <div className="flex justify-between items-center">
         <h2 className="font-extrabold text-3xl tracking-tight">{lang("sidebar.menu")}</h2>
 
@@ -37,7 +40,10 @@ const AppSiderBar = ({ onClose }: AppSiderBarProps) => {
       </div>
 
       {/* Theme Switcher inside Drawer */}
-      <div className="flex items-center justify-between gap-3 p-3 bg-white dark:bg-[#2A2E39] border-[3px] border-primary shadow-[4px_4px_0_0_#18181B]">
+      <div
+        data-sidebar-theme-card="true"
+        className="flex items-center justify-between gap-3 p-3 bg-white dark:bg-[#2A2E39] border-[3px] border-primary shadow-[4px_4px_0_0_#18181B]"
+      >
         <span className="flex items-center gap-2 font-mono-brutal text-xs font-extrabold">
           {theme === "dark" ? <Moon size={16} strokeWidth={2.5} /> : <Sun size={16} strokeWidth={2.5} />}
           {lang("sidebar.themeLabel")}

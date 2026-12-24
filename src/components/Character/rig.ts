@@ -8,133 +8,302 @@ import {
   type TetherRocket,
 } from "./types";
 
-function createPlacardTexture(
+function drawHazardStripeBand(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  height: number,
+  width: number
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, y, width, height);
+  ctx.clip();
+  ctx.fillStyle = "#FFE066";
+  ctx.fillRect(0, y, width, height);
+  ctx.fillStyle = "#18181B";
+  const stripeW = 28;
+  for (let x = -height; x < width + height; x += stripeW * 2) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + height);
+    ctx.lineTo(x + stripeW, y + height);
+    ctx.lineTo(x + stripeW + height, y);
+    ctx.lineTo(x + height, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFourPointStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  fill: string,
+  stroke = "#18181B"
+) {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const angle = (Math.PI / 4) * i - Math.PI / 2;
+    const r = i % 2 === 0 ? outerR : innerR;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPlacardCanvas(
+  canvas: HTMLCanvasElement,
   text: string,
-  tone: CharacterBannerTone
-): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 256;
+  tone: CharacterBannerTone,
+  header?: string
+): void {
+  const W = canvas.width;
+  const H = canvas.height;
   const ctx = canvas.getContext("2d");
+
   if (ctx) {
+    ctx.clearRect(0, 0, W, H);
     const isAlert = tone === "alert";
-    ctx.fillStyle = isAlert ? "#FFA8A8" : "#FFE066";
-    ctx.fillRect(0, 0, 512, 256);
+
+    // Main vibrant panel background
+    ctx.fillStyle = isAlert ? "#FF8787" : "#FAF7F2";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle brutalist dot-grid texture across the sign
+    ctx.fillStyle = isAlert
+      ? "rgba(24, 24, 27, 0.14)"
+      : "rgba(24, 24, 27, 0.08)";
+    for (let gx = 40; gx < W - 20; gx += 32) {
+      for (let gy = 56; gy < H - 40; gy += 32) {
+        ctx.beginPath();
+        ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     if (isAlert) {
+      // Top & bottom hazard caution stripes
+      drawHazardStripeBand(ctx, 18, 36, W);
+      drawHazardStripeBand(ctx, H - 54, 36, W);
+      ctx.fillStyle = "#18181B";
+      ctx.fillRect(0, 54, W, 10);
+      ctx.fillRect(0, H - 64, W, 10);
+
+      // Small top pill badge
+      ctx.fillStyle = "#18181B";
+      ctx.fillRect(W / 2 - 120, 78, 240, 42);
+      ctx.font = '800 23px "JetBrains Mono", monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillStyle = "#FFE066";
-      ctx.fillRect(0, 0, 512, 38);
+      ctx.fillText(header || "! NOT FOUND !", W / 2, 100);
+
+      // Corner sparkle accents
+      drawFourPointStar(ctx, 94, 175, 22, 7, "#FFE066");
+      drawFourPointStar(ctx, W - 94, 232, 20, 6, "#FAF7F2");
+
+      // Giant bold 404 typography
+      ctx.font = '900 186px "JetBrains Mono", "Space Grotesk", monospace';
       ctx.fillStyle = "#18181B";
-      ctx.fillRect(0, 38, 512, 8);
-    }
-
-    ctx.strokeStyle = "#18181B";
-    ctx.lineWidth = 18;
-    ctx.strokeRect(14, 14, 484, 228);
-
-    // Neo-Brutalist corner rivets
-    ctx.fillStyle = "#18181B";
-    const rivetSize = 10;
-    const rivets: Array<[number, number]> = [
-      [28, isAlert ? 54 : 28],
-      [512 - 28 - rivetSize, isAlert ? 54 : 28],
-      [28, 256 - 28 - rivetSize],
-      [512 - 28 - rivetSize, 256 - 28 - rivetSize],
-    ];
-    for (const [rx, ry] of rivets) {
-      ctx.fillRect(rx, ry, rivetSize, rivetSize);
-    }
-
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    if (isAlert) {
-      ctx.font = '900 138px "JetBrains Mono", "Space Grotesk", monospace';
-      ctx.fillStyle = "#18181B";
-      ctx.fillText(text, 256 + 9, 142 + 9);
-      ctx.lineWidth = 18;
+      ctx.fillText(text, W / 2 + 12, 232 + 12);
+      ctx.lineWidth = 24;
       ctx.strokeStyle = "#18181B";
       ctx.lineJoin = "round";
-      ctx.strokeText(text, 256, 142);
+      ctx.strokeText(text, W / 2, 232);
       ctx.fillStyle = "#FAF7F2";
-      ctx.fillText(text, 256, 142);
+      ctx.fillText(text, W / 2, 232);
     } else {
-      ctx.font = '900 124px "Space Grotesk", system-ui, sans-serif';
-      ctx.fillStyle = "#4F46E5";
-      ctx.fillText(text, 252 + 13, 128 + 13);
-      ctx.fillStyle = "#FAF7F2";
-      ctx.fillText(text, 252 + 8, 128 + 8);
+      // Clean Neo-Brutalist palette aligned with Hero: paper cream + ink black + indigo + yellow accent
       ctx.fillStyle = "#18181B";
-      ctx.fillText(text, 252, 128);
+      ctx.fillRect(18, 18, W - 36, 56);
+
+      ctx.fillStyle = "#FFE066";
+      ctx.fillRect(18, H - 60, W - 36, 42);
+      ctx.fillStyle = "#18181B";
+      ctx.fillRect(18, H - 70, W - 36, 10);
+
+      // Header text
+      ctx.font = '800 25px "JetBrains Mono", monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFE066";
+      ctx.fillText(header || "★  SELAMAT DATANG  ★", W / 2, 47);
+
+      // Minimal Neo-Brutalist sparkle accents
+      drawFourPointStar(ctx, 96, 168, 22, 7, "#FFE066");
+      drawFourPointStar(ctx, W - 96, 232, 20, 6, "#4F46E5");
+
+      // Giant crisp bold typography matching Hero role accent
+      ctx.font = '900 176px "Space Grotesk", system-ui, sans-serif';
+      ctx.fillStyle = "#18181B";
+      ctx.fillText(text, W / 2 + 10, 206 + 10);
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = "#18181B";
+      ctx.lineJoin = "round";
+      ctx.strokeText(text, W / 2, 206);
+      ctx.fillStyle = "#4F46E5";
+      ctx.fillText(text, W / 2, 206);
+
+      // Bottom tagline
+      ctx.font = '800 21px "JetBrains Mono", monospace';
+      ctx.fillStyle = "#18181B";
+      ctx.fillText("RIKKRIUK.DEV", W / 2, H - 38);
+    }
+
+    // Thick outer poster border
+    ctx.strokeStyle = "#18181B";
+    ctx.lineWidth = 22;
+    ctx.strokeRect(11, 11, W - 22, H - 22);
+
+    // 4 Neo-Brutalist corner studs
+    const stud = 14;
+    const studs: Array<[number, number]> = [
+      [30, 30],
+      [W - 30 - stud, 30],
+      [30, H - 30 - stud],
+      [W - 30 - stud, H - 30 - stud],
+    ];
+    for (const [sx, sy] of studs) {
+      ctx.fillStyle = "#FAF7F2";
+      ctx.fillRect(sx, sy, stud, stud);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#18181B";
+      ctx.strokeRect(sx, sy, stud, stud);
     }
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
 }
 
 function buildPlacardBanner(
   text: string,
-  tone: CharacterBannerTone
+  tone: CharacterBannerTone,
+  header?: string
 ): RikiPlacard {
   const group = new THREE.Group();
-  group.position.set(0, -7.6, 1.4);
+  group.position.set(0, -7.6, 1.8);
 
-  const poleGeo = new THREE.CylinderGeometry(1.25, 1.25, 38, 10);
+  // Taller sturdy wooden pole
+  const poleGeo = new THREE.CylinderGeometry(1.75, 1.75, 62, 12);
   const poleMat = new THREE.MeshStandardMaterial({
     color: 0x7c4a27,
-    roughness: 0.72,
+    roughness: 0.7,
     metalness: 0.06,
   });
   const pole = new THREE.Mesh(poleGeo, poleMat);
-  pole.position.set(0, 11, 0);
+  pole.position.set(0, 23, 0);
   group.add(pole);
 
-  const finialGeo = new THREE.SphereGeometry(2.2, 10, 10);
+  // Side extension brace (shown only when Home desktop offsets the board right of Hero badges)
+  const sideBraceGeo = new THREE.BoxGeometry(58, 3.8, 2.8);
+  const sideBrace = new THREE.Mesh(sideBraceGeo, poleMat);
+  sideBrace.position.set(28, 24, -2.5);
+  sideBrace.rotation.z = 0.08;
+  sideBrace.visible = false;
+  group.add(sideBrace);
+
+  // Decorative wooden cross-support behind the big board
+  const crossGeo = new THREE.BoxGeometry(58, 3.6, 2.4);
+  const crossBar = new THREE.Mesh(crossGeo, poleMat);
+  crossBar.position.set(16, 48, -2.6);
+
+  // Glossy yellow top finial ball
+  const finialGeo = new THREE.SphereGeometry(3.2, 12, 12);
   const finialMat = new THREE.MeshStandardMaterial({
     color: 0xffe066,
-    roughness: 0.35,
-    metalness: 0.1,
+    roughness: 0.3,
+    metalness: 0.14,
   });
   const finial = new THREE.Mesh(finialGeo, finialMat);
-  finial.position.set(0, 41.5, 0);
+  finial.position.set(0, 74, 0);
   group.add(finial);
 
-  const shadowGeo = new THREE.BoxGeometry(48, 24.5, 1.8);
+  // Board group so desktop Home intro can shift the sign cleanly right without overlapping Hero badges
+  const boardGroup = new THREE.Group();
+  boardGroup.add(crossBar);
+  group.add(boardGroup);
+
+  // Bigger offset 3D Neo-Brutalist hard shadow slab
+  const shadowGeo = new THREE.BoxGeometry(84, 45, 2.2);
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x18181b });
   const signShadow = new THREE.Mesh(shadowGeo, shadowMat);
-  signShadow.position.set(7.5, 26.5, -1.5);
-  group.add(signShadow);
+  signShadow.position.set(19.2, 47.2, -2.2);
+  boardGroup.add(signShadow);
 
-  const frameGeo = new THREE.BoxGeometry(48.5, 25, 3.2);
+  // Outer thick 3D frame board
+  const frameGeo = new THREE.BoxGeometry(84.5, 45.5, 3.8);
   const frameMat = new THREE.MeshStandardMaterial({
     color: 0x18181b,
     roughness: 0.55,
     metalness: 0.08,
   });
   const frame = new THREE.Mesh(frameGeo, frameMat);
-  frame.position.set(5.5, 28.5, 0);
-  group.add(frame);
+  frame.position.set(16, 50.5, 0);
+  boardGroup.add(frame);
 
-  const texture = createPlacardTexture(text, tone);
-  const faceGeo = new THREE.PlaneGeometry(45.5, 22);
+  // Crisp double-sided textured faces
+  const canvas = document.createElement("canvas");
+  canvas.width = 768;
+  canvas.height = 400;
+  let currentTone = tone;
+  drawPlacardCanvas(canvas, text, tone, header);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+
+  const faceGeo = new THREE.PlaneGeometry(78.5, 40.5);
   const faceMat = new THREE.MeshBasicMaterial({ map: texture });
 
   const frontFace = new THREE.Mesh(faceGeo, faceMat);
-  frontFace.position.set(5.5, 28.5, 1.72);
+  frontFace.position.set(16, 50.5, 2.02);
   const backFace = new THREE.Mesh(faceGeo, faceMat);
-  backFace.position.set(5.5, 28.5, -1.72);
+  backFace.position.set(16, 50.5, -2.02);
   backFace.rotation.y = Math.PI;
-  group.add(frontFace, backFace);
+  boardGroup.add(frontFace, backFace);
+
+  const setSideLayout = (enabled: boolean) => {
+    sideBrace.visible = false;
+    if (enabled) {
+      // Extend the pole straight up on desktop (>= 920px) so the board clears "CIANJUR, INDONESIA"
+      boardGroup.position.set(0, 44, 0);
+      pole.scale.set(1, 106 / 62, 1);
+      pole.position.set(0, 45, 0);
+      finial.position.set(0, 118, 0);
+    } else {
+      boardGroup.position.set(0, 0, 0);
+      pole.scale.set(1, 1, 1);
+      pole.position.set(0, 23, 0);
+      finial.position.set(0, 74, 0);
+    }
+  };
+
+  const updateContent = (
+    nextText: string,
+    nextHeader?: string,
+    nextTone?: CharacterBannerTone
+  ) => {
+    currentTone = nextTone ?? currentTone;
+    drawPlacardCanvas(canvas, nextText, currentTone, nextHeader);
+    texture.needsUpdate = true;
+  };
 
   const applyTheme = (dark: boolean) => {
     if (dark) {
-      poleMat.color.setHex(0xb07d4f);
-      shadowMat.color.setHex(0x0d0e12);
+      poleMat.color.setHex(0xb88454);
+      shadowMat.color.setHex(0x0b0c10);
       frameMat.color.setHex(0xedeae2);
       frameMat.emissive.setHex(0x2a2e39);
-      frameMat.emissiveIntensity = 0.25;
+      frameMat.emissiveIntensity = 0.28;
       finialMat.color.setHex(0xdfbe4c);
     } else {
       poleMat.color.setHex(0x7c4a27);
@@ -149,6 +318,8 @@ function buildPlacardBanner(
   const dispose = () => {
     texture.dispose();
     poleGeo.dispose();
+    sideBraceGeo.dispose();
+    crossGeo.dispose();
     poleMat.dispose();
     finialGeo.dispose();
     finialMat.dispose();
@@ -160,7 +331,7 @@ function buildPlacardBanner(
     faceMat.dispose();
   };
 
-  return { group, texture, applyTheme, dispose };
+  return { group, texture, updateContent, setSideLayout, applyTheme, dispose };
 }
 
 function createShirtLogoTexture(): THREE.CanvasTexture {
@@ -202,6 +373,7 @@ function createPart(
 
 export function buildMiniRiki(options?: {
   bannerText?: string;
+  bannerHeader?: string;
   bannerTone?: CharacterBannerTone;
 }): RikiRig {
   const root = new THREE.Group();
@@ -352,7 +524,11 @@ export function buildMiniRiki(options?: {
   rightArm.forearm.add(energyBlade);
 
   const placard = options?.bannerText
-    ? buildPlacardBanner(options.bannerText, options.bannerTone ?? "greet")
+    ? buildPlacardBanner(
+        options.bannerText,
+        options.bannerTone ?? "greet",
+        options.bannerHeader
+      )
     : null;
   if (placard) {
     rightArm.forearm.add(placard.group);

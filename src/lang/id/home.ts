@@ -17,6 +17,8 @@ export const idHome: DeepWidenStrings<typeof enHome> = {
     hireMe: "REKRUT SAYA!",
     availableShort: "TERSEDIA",
     availableLong: "TERSEDIA UNTUK KERJA",
+    bannerText: "Enjoy!",
+    bannerHeader: "★  SELAMAT DATANG  ★",
   },
   stack: {
     eyebrow: "01 // KEMAMPUAN",

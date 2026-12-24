@@ -239,9 +239,17 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     rArmZ = -0.08 - kneel * 0.72;
     lArmX = -kneel * 0.5;
     rArmX = -kneel * 0.5;
-  } else if (mode === "WALK_TO_EDGE" || mode === "SLICE_RUN" || mode === "RUN_TO_GUTTER") {
+  } else if (
+    mode === "WALK_TO_EDGE" ||
+    mode === "SIDEBAR_WALK_THEME" ||
+    mode === "SLICE_RUN" ||
+    mode === "RUN_TO_GUTTER"
+  ) {
     const isRun =
-      mode === "SLICE_RUN" || mode === "RUN_TO_GUTTER" || walkSpeed > 230;
+      mode === "SLICE_RUN" ||
+      mode === "RUN_TO_GUTTER" ||
+      mode === "SIDEBAR_WALK_THEME" ||
+      walkSpeed > 230;
     const freq = isRun ? 19 : 11;
     const amp = isRun ? 0.88 : 0.55;
     const phase = clock * freq;
@@ -345,19 +353,39 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     lShinX = 1.0;
     rShinX = 0.7;
     shadowVisible = false;
-  } else if (mode === "WALL_CLIMB_UP" || mode === "MODAL_CLIMB_BEHIND") {
-    const climb = Math.sin(clock * 15);
-    torsoTiltX = 0.12;
-    headTiltX = -0.22;
-    lArmX = -2.1 + climb * 0.55;
-    rArmX = -2.1 - climb * 0.55;
-    lForearmX = -0.65;
-    rForearmX = -0.65;
-    lThighX = -0.4 - climb * 0.45;
-    rThighX = -0.4 + climb * 0.45;
-    lShinX = 0.85;
-    rShinX = 0.85;
-    shadowVisible = false;
+  } else if (
+    mode === "WALL_CLIMB_UP" ||
+    mode === "MODAL_CLIMB_BEHIND" ||
+    mode === "SIDEBAR_CLIMB_LEFT"
+  ) {
+    const p = Math.min(1, stateTimer / Math.max(0.01, stateDuration));
+    if (mode === "SIDEBAR_CLIMB_LEFT" && p < 0.55) {
+      // Airborne leap toward the left edge of the sidebar before grabbing and climbing
+      const isAscending = vy < 0;
+      torsoTiltX = isAscending ? -0.1 : 0.14;
+      lArmX = isAscending ? -2.3 : -1.2;
+      rArmX = isAscending ? -1.9 : -1.4;
+      lForearmX = -0.4;
+      rForearmX = -0.4;
+      lThighX = isAscending ? -0.55 : -0.25;
+      rThighX = isAscending ? 0.25 : -0.45;
+      lShinX = 0.7;
+      rShinX = 0.55;
+      shadowScale = 0.45;
+    } else {
+      const climb = Math.sin(clock * 15);
+      torsoTiltX = 0.16;
+      headTiltX = -0.24;
+      lArmX = -2.15 + climb * 0.62;
+      rArmX = -2.15 - climb * 0.62;
+      lForearmX = -0.68;
+      rForearmX = -0.68;
+      lThighX = -0.45 - climb * 0.52;
+      rThighX = -0.45 + climb * 0.52;
+      lShinX = 0.9;
+      rShinX = 0.9;
+      shadowVisible = false;
+    }
   } else if (mode === "LEDGE_GRAB" || mode === "SLIP_LEDGE_GRAB") {
     const isSlipping = mode === "SLIP_LEDGE_GRAB";
     const kick = Math.sin(clock * (isSlipping ? 30 : 20));
@@ -427,6 +455,7 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
   } else if (
     mode === "JUMP_PHYSICS" ||
     mode === "MODAL_JUMP_BEHIND" ||
+    mode === "SIDEBAR_HOP_THEME" ||
     mode === "FALL_GRAVITY" ||
     mode === "GUTTER_HOP_OUT" ||
     (mode === "LOADER_HOP" && vy !== 0)
@@ -537,13 +566,15 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     mode === "WALL_HOLD_PEEK" ||
     mode === "WALL_CLIMB_UP" ||
     mode === "MODAL_CLIMB_BEHIND" ||
+    mode === "SIDEBAR_CLIMB_LEFT" ||
+    mode === "SIDEBAR_WALK_THEME" ||
     mode === "ROCKET_TETHER_ASCENT" ||
     mode === "ROCKET_SWING_LAUNCH" ||
     mode === "SLICE_RUN" ||
     mode === "SLICE_STRIKE" ||
     mode === "WALL_SPLAT";
 
-  if (riki.placard && !isClimbingOrBladeMode) {
+  if (riki.placard && riki.placard.group.visible && !isClimbingOrBladeMode) {
     const isMoving =
       mode === "WALK_TO_EDGE" ||
       mode === "RUN_TO_GUTTER" ||
@@ -598,7 +629,7 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
   const screenY = docY - curScrollY;
   riki.root.position.set(screenX - width / 2, height / 2 - screenY, 0);
 
-  if (riki.placard) {
+  if (riki.placard && riki.placard.group.visible) {
     riki.root.updateMatrixWorld(true);
     riki.rightForearm.getWorldQuaternion(tmpParentQuat);
     const rawCounterYaw = Math.max(
