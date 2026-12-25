@@ -51,7 +51,7 @@ const LettersScreen = ({ onBack }: LettersScreenProps) => {
       const normalized = window.location.pathname
         .replace(/\/+$/, "")
         .toLowerCase();
-      return normalized === "/latters" || normalized === "/letters";
+      return normalized === "/letters";
     };
 
     const setMeta = (selector: string, value: string) => {

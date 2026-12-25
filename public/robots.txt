@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /latters
 Disallow: /letters
 
 Sitemap: https://rikkriuk.dev/sitemap.xml

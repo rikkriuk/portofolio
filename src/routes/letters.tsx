@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import type { Route } from "./+types/letters-alias";
+import type { Route } from "./+types/letters";
 import LettersScreen from "../screens/letters/LettersScreen";
 
 export const headers: Route.HeadersFunction = () => ({
@@ -14,7 +14,7 @@ export const meta: Route.MetaFunction = () => [
   { name: "robots", content: "noindex, nofollow" },
 ];
 
-export default function LettersAliasRoute() {
+export default function LettersRoute() {
   const navigate = useNavigate();
   return <LettersScreen onBack={() => navigate("/")} />;
 }

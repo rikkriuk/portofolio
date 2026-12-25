@@ -135,7 +135,7 @@ export default function HomeRoute({ loaderData }: Route.ComponentProps) {
       initialData={loaderData.cms}
       initialError={loaderData.error}
     >
-      <PortfolioShell onOpenLetters={() => navigate("/latters")} />
+      <PortfolioShell onOpenLetters={() => navigate("/letters")} />
     </PortfolioContentProvider>
   );
 }

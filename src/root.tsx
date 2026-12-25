@@ -16,6 +16,7 @@ import {
   hydrateSoundPreference,
   installActionSoundEffects,
 } from "./helpers/soundFx";
+import { installAnalyticsAutoTracker } from "./helpers/analytics";
 import AppToastViewport from "./components/AppToastViewport";
 
 const GOOGLE_FONTS_URL =
@@ -108,7 +109,12 @@ export default function App() {
     hydrateThemePreference();
     hydrateLocalePreference();
     hydrateSoundPreference();
-    return installActionSoundEffects();
+    const cleanupSound = installActionSoundEffects();
+    const cleanupAnalytics = installAnalyticsAutoTracker();
+    return () => {
+      cleanupSound();
+      cleanupAnalytics();
+    };
   }, []);
 
   return (

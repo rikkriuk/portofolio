@@ -9,6 +9,10 @@ import {
   PortfolioTelemetryType,
   trackPortfolioEvent,
 } from "../helpers/telemetry";
+import {
+  AnalyticsEventType,
+  trackAnalyticsEvent,
+} from "../helpers/analytics";
 import { showToast } from "../helpers/toast";
 import { useLang } from "../lang";
 import { usePortfolioContent } from "../content/PortfolioContentContext";
@@ -51,6 +55,10 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
 
   useEffect(() => {
     trackPortfolioEvent(PortfolioTelemetryType.RESUME_VIEW, {
+      path: "/#resume",
+      lang: locale,
+    });
+    trackAnalyticsEvent(AnalyticsEventType.RESUME_VIEW, "Resume Modal", {
       path: "/#resume",
       lang: locale,
     });
@@ -103,6 +111,10 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
     if (isDownloading || !directDownloadUrl) return;
 
     trackPortfolioEvent(PortfolioTelemetryType.RESUME_DOWNLOAD, {
+      path: "/#resume",
+      lang: locale,
+    });
+    trackAnalyticsEvent(AnalyticsEventType.RESUME_DOWNLOAD, "Resume PDF", {
       path: "/#resume",
       lang: locale,
     });

@@ -10,6 +10,10 @@ import {
   PortfolioTelemetryType,
   trackPortfolioEvent,
 } from "../../helpers/telemetry";
+import {
+  AnalyticsEventType,
+  trackAnalyticsEvent,
+} from "../../helpers/analytics";
 import { useLang } from "../../lang";
 import { usePortfolioContent } from "../../content/PortfolioContentContext";
 
@@ -160,6 +164,11 @@ const PortfolioShell = ({ onOpenLetters }: PortfolioShellProps) => {
   useEffect(() => {
     if (!siteReady) return;
     trackPortfolioEvent(PortfolioTelemetryType.PORTFOLIO_VIEW, {
+      path: "/",
+      referrer: document.referrer,
+      lang: locale,
+    });
+    trackAnalyticsEvent(AnalyticsEventType.PAGE_VIEW, "Home", {
       path: "/",
       referrer: document.referrer,
       lang: locale,

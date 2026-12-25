@@ -13,7 +13,7 @@ function applyPrivateLetterHeaders(
   const pathname = new URL(request.url).pathname
     .replace(/\/+$/, "")
     .toLowerCase();
-  if (pathname === "/latters" || pathname === "/letters") {
+  if (pathname === "/letters") {
     responseHeaders.set("X-Robots-Tag", "noindex, nofollow");
     responseHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate");
   }

@@ -7,6 +7,10 @@ import { useLang } from "../../../lang";
 import { useRevealScope } from "../../../hooks/useRevealScope";
 import { usePortfolioContent } from "../../../content/PortfolioContentContext";
 import { resolveApiBase } from "../../../content/apiBase";
+import {
+  AnalyticsEventType,
+  trackAnalyticsEvent,
+} from "../../../helpers/analytics";
 import { showToast } from "../../../helpers/toast";
 import { Globe } from "lucide-react";
 
@@ -146,6 +150,9 @@ const ContantSection = () => {
       setSubmittedName(senderName);
       setSubmitted(true);
       setContantData({ name: "", email: "", description: "" });
+      trackAnalyticsEvent(AnalyticsEventType.CONTACT_SUBMIT, "Contact Form", {
+        path: "/#contact",
+      });
       showToast({
         type: "success",
         title: lang("contact.successToastTitle"),
