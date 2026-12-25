@@ -275,15 +275,20 @@ function buildPlacardBanner(
     sideBrace.visible = false;
     if (enabled) {
       // Extend the pole straight up on desktop (>= 920px) so the board clears "CIANJUR, INDONESIA"
+      boardGroup.scale.set(1, 1, 1);
       boardGroup.position.set(0, 44, 0);
       pole.scale.set(1, 106 / 62, 1);
       pole.position.set(0, 45, 0);
+      finial.scale.set(1, 1, 1);
       finial.position.set(0, 118, 0);
     } else {
+      // Scale placard down slightly on mobile (< 920px) so it clears the hero card { } badge
+      boardGroup.scale.set(0.76, 0.76, 1);
       boardGroup.position.set(0, 0, 0);
-      pole.scale.set(1, 1, 1);
-      pole.position.set(0, 23, 0);
-      finial.position.set(0, 74, 0);
+      pole.scale.set(1, 48 / 62, 1);
+      pole.position.set(0, 16, 0);
+      finial.scale.set(0.85, 0.85, 0.85);
+      finial.position.set(0, 56.5, 0);
     }
   };
 
