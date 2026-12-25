@@ -123,8 +123,8 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
   }, [rotatingRoles.length]);
 
   return (
-    <div id="top" className="min-h-[min(calc(100svh-78px),760px)] flex flex-col justify-between gap-8 pt-6 sm:pt-10 min-[920px]:pt-8 lg:pt-12 pb-1">
-      <section className="relative flex-1 flex justify-center min-[920px]:justify-between items-center gap-8 min-[920px]:gap-10 lg:gap-14 flex-col-reverse min-[920px]:flex-row py-2 min-[920px]:py-6">
+    <div id="top" className="min-h-[min(calc(100svh-78px),760px)] flex flex-col justify-between gap-6 sm:gap-8 pt-2 sm:pt-6 min-[920px]:pt-8 lg:pt-12 pb-1">
+      <section className="relative flex-1 flex justify-start min-[920px]:justify-between items-center gap-6 min-[920px]:gap-10 lg:gap-14 flex-col-reverse min-[920px]:flex-row py-1 min-[920px]:py-6">
         <div className="space-y-6 min-[920px]:space-y-7 flex-1 min-[920px]:flex-[1.28] lg:flex-[1.35] w-full">
           <div className="hidden min-[920px]:flex flex-wrap items-center justify-start gap-3">
             <Badge
@@ -220,8 +220,8 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
         </div>
 
         {/* Hero Visual Frame with Curved Fanned Code Cards */}
-        <div className="flex-1 min-[920px]:flex-[0.95] flex items-center justify-center min-[920px]:justify-end w-full py-1">
-          <div className="hero-card-fan relative w-full max-w-[356px] sm:max-w-[430px] min-[920px]:max-w-[390px] lg:max-w-[468px] xl:max-w-[530px] h-[264px] sm:h-[328px] min-[920px]:h-[336px] xl:h-[398px] flex items-center justify-center select-none">
+        <div className="flex-1 min-[920px]:flex-[0.95] flex items-center justify-center min-[920px]:justify-end w-full pt-0 pb-1 min-[920px]:py-1">
+          <div className="hero-card-fan relative w-full max-w-[384px] sm:max-w-[430px] min-[920px]:max-w-[390px] lg:max-w-[468px] xl:max-w-[530px] h-[296px] sm:h-[328px] min-[920px]:h-[336px] xl:h-[398px] flex items-center justify-center select-none">
             {/* 4 Flanking Code Cards Arched Left & Right */}
             {FAN_SIDE_CARDS.map((card) => {
               const fanVars = {
@@ -236,7 +236,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
                   key={card.id}
                   aria-hidden="true"
                   style={fanVars}
-                  className={`hero-card-fan-item absolute ${card.zIndexClass} w-[148px] h-[212px] sm:w-[196px] sm:h-[278px] xl:w-[228px] xl:h-[322px] border-[3px] sm:border-4 border-primary ${card.bg} shadow-[5px_5px_0_0_#18181B] sm:shadow-[7px_7px_0_0_#18181B] p-2 sm:p-3 flex flex-col justify-between cursor-pointer`}
+                  className={`hero-card-fan-item absolute ${card.zIndexClass} w-[164px] h-[236px] sm:w-[196px] sm:h-[278px] xl:w-[228px] xl:h-[322px] border-[3px] sm:border-4 border-primary ${card.bg} shadow-[5px_5px_0_0_#18181B] sm:shadow-[7px_7px_0_0_#18181B] p-2 sm:p-3 flex flex-col justify-between cursor-pointer`}
                 >
                   {/* Top Corner Code Tokens on both sides */}
                   <div className="flex items-start justify-between">
@@ -274,7 +274,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
                   "--deal-delay": "40ms",
                 } as CSSProperties
               }
-              className="hero-card-fan-item group relative z-30 w-[172px] h-[242px] sm:w-[224px] sm:h-[316px] xl:w-[262px] xl:h-[368px] bg-[#FAF7F2] dark:bg-[#2A2E39] border-4 border-primary shadow-[8px_8px_0_0_#18181B] sm:shadow-[10px_10px_0_0_#18181B] p-2 sm:p-3 flex flex-col cursor-pointer"
+              className="hero-card-fan-item group relative z-30 w-[192px] h-[268px] sm:w-[224px] sm:h-[316px] xl:w-[262px] xl:h-[368px] bg-[#FAF7F2] dark:bg-[#2A2E39] border-4 border-primary shadow-[8px_8px_0_0_#18181B] sm:shadow-[10px_10px_0_0_#18181B] p-2 sm:p-3 flex flex-col cursor-pointer"
             >
               {/* Top Code Header Bar: "<R/>" index + Work Status */}
               <div className="flex items-center justify-between gap-1">
