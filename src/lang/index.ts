@@ -19,16 +19,56 @@ let dictVersion = 0;
 let currentLocale: Locale = "id";
 const listeners = new Set<() => void>();
 
+const INDONESIAN_TIMEZONES = new Set([
+  "Asia/Jakarta",
+  "Asia/Pontianak",
+  "Asia/Makassar",
+  "Asia/Jayapura",
+]);
+
+export function detectDefaultLocale(): Locale {
+  if (typeof window === "undefined") return "id";
+
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && INDONESIAN_TIMEZONES.has(tz)) {
+      return "id";
+    }
+  } catch {
+    // Ignore timezone resolution errors
+  }
+
+  try {
+    const navLangs = [
+      ...(navigator.languages ?? []),
+      navigator.language ?? "",
+    ].map((l) => l.trim().toLowerCase());
+    if (navLangs.some((l) => l.startsWith("id") || l.startsWith("in"))) {
+      return "id";
+    }
+  } catch {
+    // Ignore navigator access errors
+  }
+
+  return "en";
+}
+
 export function hydrateLocalePreference(): void {
   if (typeof window === "undefined") return;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if ((saved === "id" || saved === "en") && saved !== currentLocale) {
-      currentLocale = saved;
+    const resolved: Locale =
+      saved === "id" || saved === "en" ? saved : detectDefaultLocale();
+    if (resolved !== currentLocale) {
+      currentLocale = resolved;
       notify();
     }
   } catch {
-    // Ignore storage access errors
+    const fallback = detectDefaultLocale();
+    if (fallback !== currentLocale) {
+      currentLocale = fallback;
+      notify();
+    }
   }
 }
 

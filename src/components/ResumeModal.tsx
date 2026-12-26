@@ -42,7 +42,7 @@ const ResumeModal = ({ onClose }: ResumeModalProps) => {
 
   const apiBase = resolveApiBase();
   const resumeLinks = resolveResumeLinks(lang("resume.pdfUrl"));
-  const fullName = cms?.profile?.general?.fullName || "Riki Ridwan";
+  const fullName = cms?.profile?.general?.fullName || "Resume";
   const safePdfFileName = `CV-${(fullName || "Resume")
     .trim()
     .replace(/[^a-zA-Z0-9\s-]/g, "")

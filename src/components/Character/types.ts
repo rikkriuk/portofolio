@@ -11,7 +11,7 @@ export type CharacterProps = {
   bannerOnlyOnInitialSit?: boolean;
 };
 
-export type RikiPlacard = {
+export type CharacterPlacard = {
   group: THREE.Group;
   texture: THREE.CanvasTexture;
   updateContent: (text: string, header?: string, tone?: CharacterBannerTone) => void;
@@ -82,7 +82,7 @@ export type TextSample = {
   yOffset: number;
 };
 
-export type RikiRig = {
+export type CharacterRig = {
   root: THREE.Group;
   pelvis: THREE.Group;
   torsoGroup: THREE.Group;
@@ -100,7 +100,7 @@ export type RikiRig = {
   dizzyGroup: THREE.Group;
   shirtLogoTex: THREE.CanvasTexture;
   energyBlade: THREE.Group;
-  placard: RikiPlacard | null;
+  placard: CharacterPlacard | null;
   shadow: THREE.Mesh;
   applyTheme: (dark: boolean) => void;
 };

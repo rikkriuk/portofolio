@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { buildMiniRiki, buildSpringPad, buildTetherRocket } from "./rig";
+import { buildCharacterRig, buildSpringPad, buildTetherRocket } from "./rig";
 import { updateCharacterAndRocketPose } from "./poseSolver";
 import { getTheme, subscribeTheme } from "../../theme";
 import { playActionSound } from "../../helpers/soundFx";
@@ -97,16 +97,16 @@ export function mountCharacterEngine({
   rimLight.position.set(-160, 120, -80);
   scene.add(rimLight);
 
-  const riki = buildMiniRiki({ bannerText, bannerHeader, bannerTone });
-  riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
-  scene.add(riki.root);
+  const char = buildCharacterRig({ bannerText, bannerHeader, bannerTone });
+  char.root.scale.setScalar(width < 640 ? 0.84 : 1);
+  scene.add(char.root);
 
-  const initialSitBannerMode = Boolean(bannerOnlyOnInitialSit && riki.placard);
-  let bannerScale = initialSitBannerMode ? 0 : riki.placard ? 1 : 0;
-  if (riki.placard && initialSitBannerMode) {
-    riki.placard.setSideLayout(width >= 920);
-    riki.placard.group.visible = false;
-    riki.placard.group.scale.setScalar(0.001);
+  const initialSitBannerMode = Boolean(bannerOnlyOnInitialSit && char.placard);
+  let bannerScale = initialSitBannerMode ? 0 : char.placard ? 1 : 0;
+  if (char.placard && initialSitBannerMode) {
+    char.placard.setSideLayout(width >= 920);
+    char.placard.group.visible = false;
+    char.placard.group.scale.setScalar(0.001);
   }
 
   const tetherRocket = buildTetherRocket();
@@ -131,7 +131,7 @@ export function mountCharacterEngine({
       rimLight.intensity = 0.5;
       rimLight.position.set(-160, 120, -80);
     }
-    riki.applyTheme(dark);
+    char.applyTheme(dark);
     tetherRocket.applyTheme(dark);
     springPad.applyTheme(dark);
   };
@@ -265,7 +265,7 @@ export function mountCharacterEngine({
 
   const clearDotStep = () => {
     if (loaderSteppedEl) {
-      delete loaderSteppedEl.dataset.rikiStepped;
+      delete loaderSteppedEl.dataset.charStepped;
       loaderSteppedEl = null;
     }
     loaderStepClearTimer = 0;
@@ -1095,7 +1095,7 @@ export function mountCharacterEngine({
         camera.bottom = -renderHeight / 2;
         camera.updateProjectionMatrix();
         renderer.setSize(renderWidth, renderHeight, false);
-        riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
+        char.root.scale.setScalar(width < 640 ? 0.84 : 1);
       }
       return;
     }
@@ -1146,7 +1146,7 @@ export function mountCharacterEngine({
       camera.bottom = -renderHeight / 2;
       camera.updateProjectionMatrix();
       renderer.setSize(renderWidth, renderHeight, false);
-      riki.root.scale.setScalar(width < 640 ? 0.84 : 1);
+      char.root.scale.setScalar(width < 640 ? 0.84 : 1);
     } else {
       width = nextW;
       height = nextH;
@@ -1298,7 +1298,7 @@ export function mountCharacterEngine({
       nextHeader?: string,
       nextTone?: CharacterBannerTone
     ) => {
-      riki.placard?.updateContent(nextText, nextHeader, nextTone);
+      char.placard?.updateContent(nextText, nextHeader, nextTone);
     },
     };
   }
@@ -1315,7 +1315,7 @@ export function mountCharacterEngine({
 
   window.addEventListener("resize", handleResize);
   window.visualViewport?.addEventListener("resize", handleResize);
-  window.addEventListener("riki:arena-hit", handleArenaHit);
+  window.addEventListener("char:arena-hit", handleArenaHit);
   window.addEventListener("pointermove", handleWindowPointerMove, { passive: true });
   window.addEventListener("pointerup", handleWindowPointerUp);
   window.addEventListener("pointercancel", handleWindowPointerUp);
@@ -1359,11 +1359,11 @@ export function mountCharacterEngine({
       while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
       while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
       facingYaw += yawDiff * Math.min(1, dt * 12);
-      riki.root.rotation.y = facingYaw;
-      riki.root.rotation.z = 0;
+      char.root.rotation.y = facingYaw;
+      char.root.rotation.z = 0;
 
       updateCharacterAndRocketPose({
-        riki,
+        char,
         tetherRocket,
         mode: "IDLE",
         idleVariant: "SIT_EDGE",
@@ -1505,16 +1505,16 @@ export function mountCharacterEngine({
             '[data-sidebar-open="true"] [data-sidebar-card="true"]'
           );
 
-    const rikiScreenY = docY - curScrollY;
+    const charScreenY = docY - curScrollY;
     const isFarOffscreenForOverlay =
-      rikiScreenY < -height * 0.15 || rikiScreenY > height * 1.05;
+      charScreenY < -height * 0.15 || charScreenY > height * 1.05;
 
     if (foundSidebarEl && foundSidebarEl !== activeSidebarEl) {
       if (!isBusyForOverlayClimb(mode)) {
         if (isFarOffscreenForOverlay) {
           const visibleFallback =
             surface.findBestVisiblePlatformNearX(docX) ?? foundSidebarEl;
-          startGutterEscape(visibleFallback, rikiScreenY > 0 ? "up" : "down");
+          startGutterEscape(visibleFallback, charScreenY > 0 ? "up" : "down");
         } else {
           startSidebarClimb(foundSidebarEl);
         }
@@ -1563,7 +1563,7 @@ export function mountCharacterEngine({
         if (isFarOffscreenForOverlay) {
           const visibleFallback =
             surface.findBestVisiblePlatformNearX(docX) ?? foundModalEl;
-          startGutterEscape(visibleFallback, rikiScreenY > 0 ? "up" : "down");
+          startGutterEscape(visibleFallback, charScreenY > 0 ? "up" : "down");
         } else {
           startModalClimb(foundModalEl);
         }
@@ -2673,7 +2673,7 @@ export function mountCharacterEngine({
           loaderPauseTimer = 0.08;
           if (curDotEl && curDotEl.isConnected) {
             clearDotStep();
-            curDotEl.dataset.rikiStepped = "true";
+            curDotEl.dataset.charStepped = "true";
             loaderSteppedEl = curDotEl;
             loaderStepClearTimer = 0.16;
           }
@@ -3098,7 +3098,7 @@ export function mountCharacterEngine({
                 ? 1.25
                 : 1.0;
           window.dispatchEvent(
-            new CustomEvent("riki:arena-motion", {
+            new CustomEvent("char:arena-motion", {
               detail: { docX, docY, vx, vy, mode, swatPower },
             })
           );
@@ -3114,10 +3114,10 @@ export function mountCharacterEngine({
         ? 18
         : 12;
     facingYaw += yawDiff * Math.min(1, dt * yawRate);
-    riki.root.rotation.y = facingYaw;
-    riki.root.rotation.z = surfaceTiltZ;
+    char.root.rotation.y = facingYaw;
+    char.root.rotation.z = surfaceTiltZ;
 
-    if (riki.placard && initialSitBannerMode) {
+    if (char.placard && initialSitBannerMode) {
       const isSittingOnHeroIam =
         !foundLoaderEl &&
         !keepLoaderLayerDuringExitJump &&
@@ -3128,20 +3128,20 @@ export function mountCharacterEngine({
         currentEl?.dataset.platform === "hero-iam";
 
       const targetBannerScale = isSittingOnHeroIam ? 1 : 0;
-      riki.placard.setSideLayout(width >= 920);
+      char.placard.setSideLayout(width >= 920);
       const lerpSpeed = targetBannerScale === 1 ? 14 : 18;
       bannerScale += (targetBannerScale - bannerScale) * Math.min(1, dt * lerpSpeed);
       if (bannerScale < 0.02) {
         bannerScale = 0;
-        riki.placard.group.visible = false;
+        char.placard.group.visible = false;
       } else {
-        riki.placard.group.visible = true;
-        riki.placard.group.scale.setScalar(bannerScale);
+        char.placard.group.visible = true;
+        char.placard.group.scale.setScalar(bannerScale);
       }
     }
 
     const jitterX = updateCharacterAndRocketPose({
-      riki,
+      char,
       tetherRocket,
       mode,
       idleVariant,
@@ -3201,7 +3201,7 @@ export function mountCharacterEngine({
         const yHeadOff =
           mode === "DIZZY_STUNNED" || mode === "AWKWARD_LANDING" ? 40 : 58;
         const rawBubbleX =
-          riki.placard && riki.placard.group.visible ? screenX - 20 : screenX;
+          char.placard && char.placard.group.visible ? screenX - 20 : screenX;
         const clampedBubbleX = Math.max(66, Math.min(width - 66, rawBubbleX));
         const bubbleY = isFixedOverlayMode
           ? Math.max(46, screenY - yHeadOff)
@@ -3243,7 +3243,7 @@ export function mountCharacterEngine({
     cancelAnimationFrame(rafId);
     window.removeEventListener("resize", handleResize);
     window.visualViewport?.removeEventListener("resize", handleResize);
-    window.removeEventListener("riki:arena-hit", handleArenaHit);
+    window.removeEventListener("char:arena-hit", handleArenaHit);
     window.removeEventListener("pointermove", handleWindowPointerMove);
     window.removeEventListener("pointerup", handleWindowPointerUp);
     window.removeEventListener("pointercancel", handleWindowPointerUp);
@@ -3262,8 +3262,8 @@ export function mountCharacterEngine({
     if (bubbleEl) bubbleEl.style.position = "";
     if (slicedBannerEl) delete slicedBannerEl.dataset.sliced;
     if (brokenFooterEl) delete brokenFooterEl.dataset.broken;
-    riki.shirtLogoTex.dispose();
-    riki.placard?.dispose();
+    char.shirtLogoTex.dispose();
+    char.placard?.dispose();
     particles.forEach((p) => {
       scene.remove(p.mesh);
       p.mesh.geometry.dispose();

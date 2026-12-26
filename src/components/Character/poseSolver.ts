@@ -3,7 +3,7 @@ import {
   ROPE_LENGTH,
   type CharacterMode,
   type IdleVariant,
-  type RikiRig,
+  type CharacterRig,
   type TetherRocket,
 } from "./types";
 
@@ -12,7 +12,7 @@ const tmpDesiredQuat = new THREE.Quaternion();
 const tmpDesiredEuler = new THREE.Euler();
 
 export type PoseFrameInput = {
-  riki: RikiRig;
+  char: CharacterRig;
   tetherRocket: TetherRocket;
   mode: CharacterMode;
   idleVariant: IdleVariant;
@@ -44,7 +44,7 @@ export type PoseFrameInput = {
 
 export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
   const {
-    riki,
+    char,
     tetherRocket,
     mode,
     idleVariant,
@@ -104,7 +104,7 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
 
   const nextSquash = Math.max(0, input.squash - dt * 4.2);
   input.onSquashChange(nextSquash);
-  riki.energyBlade.visible = mode === "SLICE_RUN" || mode === "SLICE_STRIKE";
+  char.energyBlade.visible = mode === "SLICE_RUN" || mode === "SLICE_STRIKE";
 
   let pelvisY = 18;
   let torsoTiltX = 0;
@@ -549,12 +549,12 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     }
   }
 
-  riki.pelvis.position.y = pelvisY;
-  riki.pelvis.scale.set(scaleXZ, scaleY, scaleXZ);
-  riki.torsoGroup.rotation.x = torsoTiltX;
-  riki.torsoGroup.rotation.y = 0;
-  riki.headGroup.rotation.x = headTiltX;
-  riki.headGroup.rotation.y = headYaw;
+  char.pelvis.position.y = pelvisY;
+  char.pelvis.scale.set(scaleXZ, scaleY, scaleXZ);
+  char.torsoGroup.rotation.x = torsoTiltX;
+  char.torsoGroup.rotation.y = 0;
+  char.headGroup.rotation.x = headTiltX;
+  char.headGroup.rotation.y = headYaw;
 
   const isClimbingOrBladeMode =
     mode === "LEDGE_GRAB" ||
@@ -574,7 +574,7 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     mode === "SLICE_STRIKE" ||
     mode === "WALL_SPLAT";
 
-  if (riki.placard && riki.placard.group.visible && !isClimbingOrBladeMode) {
+  if (char.placard && char.placard.group.visible && !isClimbingOrBladeMode) {
     const isMoving =
       mode === "WALK_TO_EDGE" ||
       mode === "RUN_TO_GUTTER" ||
@@ -588,24 +588,24 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
     rForearmX = -0.52;
   }
 
-  riki.leftUpperArm.rotation.set(lArmX, 0, lArmZ);
-  riki.rightUpperArm.rotation.set(rArmX, 0, rArmZ);
-  riki.leftForearm.rotation.x = lForearmX;
-  riki.rightForearm.rotation.x = rForearmX;
-  riki.leftThigh.rotation.x = lThighX;
-  riki.rightThigh.rotation.x = rThighX;
-  riki.leftShin.rotation.x = lShinX;
-  riki.rightShin.rotation.x = rShinX;
-  riki.shadow.visible = shadowVisible;
-  riki.shadow.scale.setScalar(shadowScale);
+  char.leftUpperArm.rotation.set(lArmX, 0, lArmZ);
+  char.rightUpperArm.rotation.set(rArmX, 0, rArmZ);
+  char.leftForearm.rotation.x = lForearmX;
+  char.rightForearm.rotation.x = rForearmX;
+  char.leftThigh.rotation.x = lThighX;
+  char.rightThigh.rotation.x = rThighX;
+  char.leftShin.rotation.x = lShinX;
+  char.rightShin.rotation.x = rShinX;
+  char.shadow.visible = shadowVisible;
+  char.shadow.scale.setScalar(shadowScale);
 
   const showDizzyStars =
     mode === "DIZZY_STUNNED" ||
     mode === "CRASH_RECOVERY" ||
     mode === "WALL_SPLAT";
-  riki.dizzyGroup.visible = showDizzyStars;
+  char.dizzyGroup.visible = showDizzyStars;
   if (showDizzyStars) {
-    riki.dizzyGroup.rotation.y = clock * 5.4;
+    char.dizzyGroup.rotation.y = clock * 5.4;
   }
 
   const blinkCycle = clock % 4.1;
@@ -622,19 +622,19 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
       : blinkCycle > 3.96
         ? 0.12
         : 1;
-  riki.leftEye.scale.y = eyeScaleY;
-  riki.rightEye.scale.y = eyeScaleY;
+  char.leftEye.scale.y = eyeScaleY;
+  char.rightEye.scale.y = eyeScaleY;
 
   const screenX = docX + jitterX;
   const screenY = docY - curScrollY;
-  riki.root.position.set(screenX - width / 2, height / 2 - screenY, 0);
+  char.root.position.set(screenX - width / 2, height / 2 - screenY, 0);
 
-  if (riki.placard && riki.placard.group.visible) {
-    riki.root.updateMatrixWorld(true);
-    riki.rightForearm.getWorldQuaternion(tmpParentQuat);
+  if (char.placard && char.placard.group.visible) {
+    char.root.updateMatrixWorld(true);
+    char.rightForearm.getWorldQuaternion(tmpParentQuat);
     const rawCounterYaw = Math.max(
       -0.28,
-      Math.min(0.28, -riki.root.rotation.y * 0.22 + Math.sin(clock * 2.2) * 0.08)
+      Math.min(0.28, -char.root.rotation.y * 0.22 + Math.sin(clock * 2.2) * 0.08)
     );
     const playfulRoll =
       mode === "DIZZY_STUNNED" ||
@@ -646,7 +646,7 @@ export function updateCharacterAndRocketPose(input: PoseFrameInput): number {
           : Math.sin(clock * 3.4) * 0.05;
     tmpDesiredEuler.set(-0.03, rawCounterYaw, playfulRoll);
     tmpDesiredQuat.setFromEuler(tmpDesiredEuler);
-    riki.placard.group.quaternion
+    char.placard.group.quaternion
       .copy(tmpParentQuat)
       .invert()
       .multiply(tmpDesiredQuat);

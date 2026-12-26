@@ -110,7 +110,7 @@ const HeroSection = ({ onOpenResume }: HeroSectionProps) => {
   const { cms } = usePortfolioContent();
   const rotatingRoles = dict.hero.roles.length > 0 ? dict.hero.roles : ["Developer"];
   const profilePhotoUrl = cms?.profile?.general?.profilePhotoUrl || "";
-  const signatureTag = cms?.profile?.general?.signatureTag || "RIKI.TSX";
+  const signatureTag = cms?.profile?.general?.signatureTag || "DEV.TSX";
   const marqueeItems = [...(cms?.techSkills ?? []), ...(cms?.toolSkills ?? [])]
     .filter((s) => s.showInMarquee && s.iconUrl)
     .map((s) => ({ name: s.name, icon: s.iconUrl as string }));

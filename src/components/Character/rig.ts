@@ -2,8 +2,8 @@ import * as THREE from "three";
 import {
   ROPE_LENGTH,
   type CharacterBannerTone,
-  type RikiPlacard,
-  type RikiRig,
+  type CharacterPlacard,
+  type CharacterRig,
   type SpringPad,
   type TetherRocket,
 } from "./types";
@@ -188,7 +188,7 @@ function buildPlacardBanner(
   text: string,
   tone: CharacterBannerTone,
   header?: string
-): RikiPlacard {
+): CharacterPlacard {
   const group = new THREE.Group();
   group.position.set(0, -7.6, 1.8);
 
@@ -376,11 +376,11 @@ function createPart(
   return new THREE.Mesh(geometry, material);
 }
 
-export function buildMiniRiki(options?: {
+export function buildCharacterRig(options?: {
   bannerText?: string;
   bannerHeader?: string;
   bannerTone?: CharacterBannerTone;
-}): RikiRig {
+}): CharacterRig {
   const root = new THREE.Group();
 
   const shadowGeo = new THREE.CircleGeometry(13, 24);

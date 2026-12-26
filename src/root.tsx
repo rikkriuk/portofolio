@@ -25,9 +25,15 @@ const GOOGLE_FONTS_URL =
 const THEME_INIT_SCRIPT = `
   try {
     var t = localStorage.getItem("portfolio_theme_v1");
-    document.documentElement.dataset.theme = t === "dark" ? "dark" : "light";
+    if (t === "dark" || t === "light") {
+      document.documentElement.dataset.theme = t;
+    } else {
+      var h = new Date().getHours();
+      document.documentElement.dataset.theme = h >= 6 && h < 18 ? "light" : "dark";
+    }
   } catch (e) {
-    document.documentElement.dataset.theme = "light";
+    var h2 = new Date().getHours();
+    document.documentElement.dataset.theme = h2 >= 6 && h2 < 18 ? "light" : "dark";
   }
 `;
 

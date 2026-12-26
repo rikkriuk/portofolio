@@ -26,18 +26,29 @@ function applyThemeToDom(theme: Theme) {
 let currentTheme: Theme = "light";
 const listeners = new Set<() => void>();
 
+export function getThemeByLocalTime(date: Date = new Date()): Theme {
+  const hour = date.getHours();
+  return hour >= 6 && hour < 18 ? "light" : "dark";
+}
+
 export function hydrateThemePreference(): void {
   if (typeof window === "undefined") return;
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    const resolved: Theme = saved === "dark" ? "dark" : "light";
+    const resolved: Theme =
+      saved === "dark" || saved === "light" ? saved : getThemeByLocalTime();
     applyThemeToDom(resolved);
     if (resolved !== currentTheme) {
       currentTheme = resolved;
       notify();
     }
   } catch {
-    applyThemeToDom("light");
+    const fallback = getThemeByLocalTime();
+    applyThemeToDom(fallback);
+    if (fallback !== currentTheme) {
+      currentTheme = fallback;
+      notify();
+    }
   }
 }
 

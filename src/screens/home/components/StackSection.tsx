@@ -176,7 +176,7 @@ const StackSection = () => {
       updatedAt: -1000,
     };
 
-    const handleRikiMotion = (evt: Event) => {
+    const handleCharMotion = (evt: Event) => {
       const detail = (
         evt as CustomEvent<{
           docX: number;
@@ -197,7 +197,7 @@ const StackSection = () => {
       rikiState.updatedAt = performance.now();
     };
 
-    window.addEventListener("riki:arena-motion", handleRikiMotion);
+    window.addEventListener("char:arena-motion", handleCharMotion);
 
     const step = (nowMs: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
@@ -264,7 +264,7 @@ const StackSection = () => {
               );
 
               window.dispatchEvent(
-                new CustomEvent("riki:arena-hit", {
+                new CustomEvent("char:arena-hit", {
                   detail: {
                     docX: rect.left + bx,
                     docY: rect.top + window.scrollY + by,
@@ -380,7 +380,7 @@ const StackSection = () => {
     rafId = requestAnimationFrame(step);
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("riki:arena-motion", handleRikiMotion);
+      window.removeEventListener("char:arena-motion", handleCharMotion);
     };
   }, [resetPositions, techSkills.length]);
 
